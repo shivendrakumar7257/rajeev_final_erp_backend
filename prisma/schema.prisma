@@ -1,0 +1,430 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==============================================================================
+// Audit & Security Enums
+// ==============================================================================
+
+enum LoginStatus {
+  SUCCESS
+  FAILED
+  LOCKED
+  DISABLED
+}
+
+enum AuditAction {
+  SUPER_ADMIN_CREATED
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  ACCOUNT_TEMPORARILY_LOCKED
+  TOKEN_REFRESHED
+  REFRESH_TOKEN_REUSE_DETECTED
+  LOGOUT
+  LOGOUT_ALL
+  PASSWORD_CHANGED
+  PROFILE_UPDATED
+  SESSION_REVOKED
+  UNAUTHORIZED_ACCESS_ATTEMPT
+  BRANCH_CREATED
+  BRANCH_UPDATED
+  BRANCH_ACTIVATED
+  BRANCH_DEACTIVATED
+  BRANCH_DELETED
+  BRANCH_RESTORED
+  BRANCH_IMAGE_UPDATED
+  BRANCH_CERTIFICATION_UPLOADED
+  BRANCH_CERTIFICATION_DELETED
+  MODULE_CREATED
+  ADMIN_CREATED
+  ADMIN_UPDATED
+  ADMIN_ACTIVATED
+  ADMIN_DEACTIVATED
+  ADMIN_INVITATION_SENT
+  ADMIN_INVITATION_FAILED
+  ADMIN_INVITATION_RESENT
+  ADMIN_TEMPORARY_LOGIN_SUCCESS
+  ADMIN_FIRST_PASSWORD_CHANGED
+  ADMIN_DOCUMENT_VIEWED
+  ADMIN_DOCUMENT_UPDATED
+}
+
+enum EmailDeliveryStatus {
+  PENDING
+  ACCEPTED
+  FAILED
+}
+
+// ==============================================================================
+// Phase 1 Models
+// ==============================================================================
+
+model Organization {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  legalName  String?  @map("legal_name")
+  email      String
+  phone      String
+  address    String
+  city       String
+  state      String
+  country    String
+  postalCode String   @map("postal_code")
+  gstNumber  String?  @map("gst_number")
+  timezone   String   @default("Asia/Kolkata")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users             User[]
+  auditLogs         AuditLog[]
+  systemBootstrap   SystemBootstrap?
+  branches          Branch[]
+  branchCodeCounter BranchCodeCounter?
+  erpModules        ErpModule[]
+  adminCodeCounter  AdminCodeCounter?
+  adminProfiles     AdminProfile[]
+  adminInvitations  AdminInvitation[]
+
+  @@map("organizations")
+}
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  organizationId      String    @map("organization_id") @db.Uuid
+  fullName            String    @map("full_name")
+  email               String    @unique
+  mobile              String?   @unique
+  passwordHash        String    @map("password_hash")
+  isSuperAdmin        Boolean   @default(false) @map("is_super_admin")
+  isActive            Boolean   @default(true) @map("is_active")
+  mustChangePassword  Boolean   @default(false) @map("must_change_password")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(3)
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(3)
+  passwordChangedAt   DateTime? @map("password_changed_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization           Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  sessions               AuthSession[]
+  loginHistory           LoginHistory[]
+  auditLogs              AuditLog[]            @relation("AuditActor")
+  systemBootstrap        SystemBootstrap?
+  createdBranches        Branch[]              @relation("BranchCreatedBy")
+  updatedBranches        Branch[]              @relation("BranchUpdatedBy")
+  deletedBranches        Branch[]              @relation("BranchDeletedBy")
+  uploadedCertifications BranchCertification[] @relation("CertificationUploadedBy")
+  deletedCertifications  BranchCertification[] @relation("CertificationDeletedBy")
+  createdErpModules      ErpModule[]           @relation("ErpModuleCreatedBy")
+  adminProfile           AdminProfile?         @relation("AdminUser")
+  createdAdminProfiles   AdminProfile[]        @relation("AdminCreatedBy")
+  updatedAdminProfiles   AdminProfile[]        @relation("AdminUpdatedBy")
+  adminInvitations       AdminInvitation[]     @relation("AdminInvitationUser")
+  createdInvitations     AdminInvitation[]     @relation("AdminInvitationCreatedBy")
+  firstLoginChallenges   FirstLoginChallenge[]
+
+  // Note: Case-insensitive email uniqueness (LOWER(email)) and single Super Admin
+  // partial unique index (WHERE is_super_admin = true) are enforced in migration SQL.
+  @@index([organizationId], map: "users_organization_id_idx")
+  @@index([isActive], map: "users_is_active_idx")
+  @@map("users")
+}
+
+model AuthSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  ipAddress     String?   @map("ip_address")
+  userAgent     String?   @map("user_agent")
+  deviceName    String?   @map("device_name")
+  lastUsedAt    DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason String?   @map("revoked_reason")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt, expiresAt], map: "auth_sessions_user_active_idx")
+  @@index([expiresAt], map: "auth_sessions_expires_at_idx")
+  @@map("auth_sessions")
+}
+
+model RefreshToken {
+  id                String    @id @default(uuid()) @db.Uuid
+  sessionId         String    @map("session_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt            DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedByTokenId String?   @map("replaced_by_token_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId], map: "refresh_tokens_session_id_idx")
+  @@index([sessionId, revokedAt, usedAt], map: "refresh_tokens_session_state_idx")
+  @@index([expiresAt], map: "refresh_tokens_expires_at_idx")
+  @@map("refresh_tokens")
+}
+
+model LoginHistory {
+  id                  String      @id @default(uuid()) @db.Uuid
+  userId              String?     @map("user_id") @db.Uuid
+  attemptedIdentifier String      @map("attempted_identifier")
+  ipAddress           String?     @map("ip_address")
+  userAgent           String?     @map("user_agent")
+  status              LoginStatus
+  failureReason       String?     @map("failure_reason")
+  createdAt           DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt], map: "login_history_user_created_idx")
+  @@index([status, createdAt], map: "login_history_status_created_idx")
+  @@map("login_history")
+}
+
+model AuditLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String?     @map("organization_id") @db.Uuid
+  actorId        String?     @map("actor_id") @db.Uuid
+  action         AuditAction
+  entityType     String      @map("entity_type")
+  entityId       String?     @map("entity_id")
+  requestId      String?     @map("request_id")
+  ipAddress      String?     @map("ip_address")
+  userAgent      String?     @map("user_agent")
+  metadata       Json?
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actor        User?         @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt], map: "audit_logs_org_created_idx")
+  @@index([actorId, createdAt], map: "audit_logs_actor_created_idx")
+  @@index([action, createdAt], map: "audit_logs_action_created_idx")
+  @@index([requestId], map: "audit_logs_request_id_idx")
+  @@map("audit_logs")
+}
+
+model SystemBootstrap {
+  id               String   @id
+  organizationId   String   @unique @map("organization_id") @db.Uuid
+  superAdminUserId String   @unique @map("super_admin_user_id") @db.Uuid
+  completedAt      DateTime @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  superAdmin   User         @relation(fields: [superAdminUserId], references: [id], onDelete: Restrict)
+
+  // Note: CHECK (id = 'INITIAL_BOOTSTRAP') is enforced in migration SQL.
+  @@map("system_bootstrap")
+}
+
+model RateLimitBucket {
+  key       String   @id
+  points    Int
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@index([expiresAt], map: "rate_limit_buckets_expires_at_idx")
+  @@map("rate_limit_buckets")
+}
+
+// ==============================================================================
+// Phase 2 Models — Dynamic Branch Management
+// ==============================================================================
+
+model BranchCodeCounter {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  lastValue      Int      @default(0) @map("last_value")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@map("branch_code_counters")
+}
+
+model Branch {
+  id                  String    @id @default(uuid()) @db.Uuid
+  organizationId      String    @map("organization_id") @db.Uuid
+  branchCode          String    @map("branch_code")
+  branchName          String    @map("branch_name")
+  branchAddress       String    @map("branch_address") @db.Text
+  branchMobile        String    @map("branch_mobile")
+  branchEmail         String    @map("branch_email")
+  branchImageKey      String    @unique @map("branch_image_key")
+  branchImageMimeType String    @map("branch_image_mime_type")
+  branchImageSize     Int       @map("branch_image_size")
+  isActive            Boolean   @default(true) @map("is_active")
+  createdBy           String    @map("created_by") @db.Uuid
+  updatedBy           String?   @map("updated_by") @db.Uuid
+  deletedBy           String?   @map("deleted_by") @db.Uuid
+  deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator        User                  @relation("BranchCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater        User?                 @relation("BranchUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  deleter        User?                 @relation("BranchDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
+  certifications BranchCertification[]
+
+  // Note: Case-insensitive partial unique index on (organization_id, LOWER(BTRIM(branch_name)))
+  // WHERE deleted_at IS NULL is enforced in migration SQL.
+  @@unique([organizationId, branchCode], map: "branches_org_code_key")
+  @@index([organizationId], map: "branches_organization_id_idx")
+  @@index([branchCode], map: "branches_branch_code_idx")
+  @@index([branchName], map: "branches_branch_name_idx")
+  @@index([isActive], map: "branches_is_active_idx")
+  @@index([deletedAt], map: "branches_deleted_at_idx")
+  @@index([createdAt], map: "branches_created_at_idx")
+  @@index([organizationId, deletedAt, isActive], map: "branches_org_deleted_active_idx")
+  @@map("branches")
+}
+
+model BranchCertification {
+  id               String    @id @default(uuid()) @db.Uuid
+  branchId         String    @map("branch_id") @db.Uuid
+  originalFileName String    @map("original_file_name")
+  fileKey          String    @unique @map("file_key")
+  mimeType         String    @map("mime_type")
+  fileSize         Int       @map("file_size")
+  uploadedBy       String    @map("uploaded_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedBy        String?   @map("deleted_by") @db.Uuid
+
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  uploader User   @relation("CertificationUploadedBy", fields: [uploadedBy], references: [id], onDelete: Restrict)
+  deleter  User?  @relation("CertificationDeletedBy", fields: [deletedBy], references: [id], onDelete: SetNull)
+
+  @@index([branchId], map: "branch_certifications_branch_id_idx")
+  @@index([branchId, deletedAt], map: "branch_certifications_branch_deleted_idx")
+  @@index([deletedAt], map: "branch_certifications_deleted_at_idx")
+  @@index([createdAt], map: "branch_certifications_created_at_idx")
+  @@map("branch_certifications")
+}
+
+// ==============================================================================
+// Phase 3 Models — Dynamic Module Management
+// ==============================================================================
+
+model ErpModule {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  moduleName     String   @map("module_name")
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator      User         @relation("ErpModuleCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  // Note: Case-insensitive, whitespace-normalized module name uniqueness per organization
+  // is enforced via unique expression index in migration SQL.
+  @@index([organizationId], map: "erp_modules_organization_id_idx")
+  @@index([createdAt], map: "erp_modules_created_at_idx")
+  @@map("erp_modules")
+}
+
+// ==============================================================================
+// Phase 4 Models — Admin Management, Email Onboarding & First-Login Security
+// ==============================================================================
+
+model AdminCodeCounter {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  lastValue      Int      @default(0) @map("last_value")
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  // Note: CHECK (last_value >= 0) is enforced in migration SQL.
+  @@map("admin_code_counters")
+}
+
+model AdminProfile {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @unique @map("user_id") @db.Uuid
+  organizationId          String    @map("organization_id") @db.Uuid
+  adminCode               String    @map("admin_code")
+  secondaryMobile         String    @map("secondary_mobile")
+  address                 String    @db.Text
+  aadhaarLastFour         String    @map("aadhaar_last_four")
+  aadhaarFingerprint      String    @map("aadhaar_fingerprint")
+  aadhaarDocumentKey      String    @unique @map("aadhaar_document_key")
+  aadhaarDocumentMimeType String    @map("aadhaar_document_mime_type")
+  aadhaarDocumentSize     Int       @map("aadhaar_document_size")
+  profilePhotoKey         String    @unique @map("profile_photo_key")
+  joiningDate             DateTime  @map("joining_date") @db.Date
+  onboardingCompletedAt   DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
+  createdBy               String    @map("created_by") @db.Uuid
+  updatedBy               String?   @map("updated_by") @db.Uuid
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User         @relation("AdminUser", fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator      User         @relation("AdminCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater      User?        @relation("AdminUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  // Note: No full Aadhaar number is ever persisted. CHECK constraints enforce
+  // aadhaar_last_four format (4 ASCII digits) and positive aadhaar_document_size.
+  @@unique([organizationId, adminCode], map: "admin_profiles_org_code_key")
+  @@unique([organizationId, aadhaarFingerprint], map: "admin_profiles_org_aadhaar_fp_key")
+  @@index([organizationId], map: "admin_profiles_organization_id_idx")
+  @@index([adminCode], map: "admin_profiles_admin_code_idx")
+  @@index([onboardingCompletedAt], map: "admin_profiles_onboarding_completed_idx")
+  @@index([createdAt], map: "admin_profiles_created_at_idx")
+  @@map("admin_profiles")
+}
+
+model AdminInvitation {
+  id                     String              @id @default(uuid()) @db.Uuid
+  userId                 String              @map("user_id") @db.Uuid
+  organizationId         String              @map("organization_id") @db.Uuid
+  expiresAt              DateTime            @map("expires_at") @db.Timestamptz(3)
+  consumedAt             DateTime?           @map("consumed_at") @db.Timestamptz(3)
+  revokedAt              DateTime?           @map("revoked_at") @db.Timestamptz(3)
+  createdBy              String              @map("created_by") @db.Uuid
+  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  emailDeliveryStatus    EmailDeliveryStatus @default(PENDING) @map("email_delivery_status")
+  emailSentAt            DateTime?           @map("email_sent_at") @db.Timestamptz(3)
+  deliveryAttempts       Int                 @default(0) @map("delivery_attempts")
+  sanitizedFailureReason String?             @map("sanitized_failure_reason")
+
+  user                 User                  @relation("AdminInvitationUser", fields: [userId], references: [id], onDelete: Cascade)
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  creator              User                  @relation("AdminInvitationCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  firstLoginChallenges FirstLoginChallenge[]
+
+  // Note: Partial unique index enforcing at most one active (unconsumed, unrevoked)
+  // invitation per user is created in migration SQL.
+  @@index([userId, createdAt], map: "admin_invitations_user_created_idx")
+  @@index([organizationId, emailDeliveryStatus], map: "admin_invitations_org_delivery_idx")
+  @@index([expiresAt], map: "admin_invitations_expires_at_idx")
+  @@map("admin_invitations")
+}
+
+model FirstLoginChallenge {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  invitationId String    @map("invitation_id") @db.Uuid
+  tokenDigest  String    @unique @map("token_digest")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt   DateTime? @map("consumed_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invitation AdminInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, consumedAt], map: "first_login_challenges_user_state_idx")
+  @@index([invitationId], map: "first_login_challenges_invitation_id_idx")
+  @@index([expiresAt], map: "first_login_challenges_expires_at_idx")
+  @@map("first_login_challenges")
+}

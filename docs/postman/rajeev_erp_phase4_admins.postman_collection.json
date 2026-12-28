@@ -1,0 +1,255 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 4 Admin Management & Onboarding",
+    "description": "Phase 4 API collection for Super Admin controlled Admin creation, profile management, status control, private document streaming, onboarding email resend, and mandatory first-login password change. Never populate real Aadhaar numbers or production credentials in this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "adminId", "value": "", "type": "string" },
+    { "key": "passwordChangeToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Admin Management",
+      "item": [
+        {
+          "name": "Create Admin",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "fullName", "value": "Sample Admin Name", "type": "text" },
+                { "key": "email", "value": "sample.admin@example.com", "type": "text" },
+                { "key": "mobile", "value": "+919000000001", "type": "text" },
+                { "key": "secondaryMobile", "value": "+919000000002", "type": "text" },
+                { "key": "address", "value": "123 Healthcare Avenue, Ranchi, Jharkhand 834001", "type": "text" },
+                { "key": "aadhaarNumber", "value": "REPLACE_WITH_SYNTHETIC_12_DIGIT_TEST_NUMBER", "type": "text" },
+                { "key": "joiningDate", "value": "2026-12-29", "type": "text" },
+                { "key": "aadhaarDocument", "type": "file", "src": [] },
+                { "key": "profilePhoto", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins"]
+            },
+            "description": "Creates a new Admin account. Requires Super Admin Bearer token. Do not send password, role, or permission fields."
+          }
+        },
+        {
+          "name": "List Admins",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins?page=1&limit=20&status=all&onboardingStatus=all&emailDeliveryStatus=all&sortBy=createdAt&sortOrder=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "status", "value": "all" },
+                { "key": "onboardingStatus", "value": "all" },
+                { "key": "emailDeliveryStatus", "value": "all" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortOrder", "value": "desc" }
+              ]
+            },
+            "description": "Lists Admin accounts with pagination, search, filters, and summary counts. Excludes Super Admin and omits Aadhaar details."
+          }
+        },
+        {
+          "name": "Get Single Admin",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}"]
+            },
+            "description": "Returns Admin profile details including masked Aadhaar (XXXX XXXX 1234) and authenticated private document URLs."
+          }
+        },
+        {
+          "name": "Update Admin",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "fullName", "value": "Updated Admin Name", "type": "text" },
+                { "key": "address", "value": "456 Updated Street, Ranchi, Jharkhand 834001", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}"]
+            },
+            "description": "Partially updates allowed Admin profile fields. Updating aadhaarNumber requires supplying a replacement aadhaarDocument."
+          }
+        },
+        {
+          "name": "Update Admin Status (Deactivate)",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Update Admin Status (Activate)",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Stream Admin Profile Photo",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/photo",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "photo"]
+            }
+          }
+        },
+        {
+          "name": "Stream Admin Aadhaar Document",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/aadhaar",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "aadhaar"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Onboarding",
+      "item": [
+        {
+          "name": "Resend Admin Invitation",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/resend-invitation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "resend-invitation"]
+            },
+            "description": "Regenerates temporary credentials and resends welcome email for an incomplete onboarding Admin account."
+          }
+        },
+        {
+          "name": "Admin First Login (Temporary Password)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"sample.admin@example.com\",\n  \"password\": \"REPLACE_WITH_TEMP_PASSWORD_FROM_EMAIL\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Returns a restricted single-use passwordChangeToken. Does NOT issue normal access/refresh tokens."
+          }
+        },
+        {
+          "name": "Mandatory First Login Password Change",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{passwordChangeToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json", "type": "text" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"REPLACE_WITH_STRONG_NEW_PASSPHRASE\",\n  \"confirmPassword\": \"REPLACE_WITH_STRONG_NEW_PASSPHRASE\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/first-login/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "first-login", "change-password"]
+            },
+            "description": "Completes mandatory password change using the restricted token. User must log in again afterwards."
+          }
+        }
+      ]
+    }
+  ]
+}

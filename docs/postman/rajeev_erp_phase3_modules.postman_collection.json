@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 3 Module Management",
+    "description": "Dynamic ERP Module Management API collection for Dr. Rajeev's Healthcare ERP (Super Admin only). Set baseUrl and accessToken variables before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Create Module",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"moduleName\": \"Doctor Management\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/modules",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "modules"]
+        },
+        "description": "Creates a new dynamic organization-level ERP module. Requires an authenticated Super Admin Bearer token."
+      }
+    },
+    {
+      "name": "Get All Modules",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/modules",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "modules"]
+        },
+        "description": "Returns all ERP modules belonging to the authenticated Super Admin's organization, ordered by createdAt descending with stable id tie-breaker."
+      }
+    },
+    {
+      "name": "Search Modules",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/modules?search=doctor",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "modules"],
+          "query": [
+            {
+              "key": "search",
+              "value": "doctor",
+              "description": "Optional case-insensitive module name filter"
+            }
+          ]
+        },
+        "description": "Performs a case-insensitive search for ERP modules matching the query string."
+      }
+    }
+  ]
+}

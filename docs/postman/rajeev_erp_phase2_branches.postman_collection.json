@@ -1,0 +1,259 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 2 Branch Management",
+    "description": "Dynamic Branch Management API collection for Dr. Rajeev's Healthcare ERP (Super Admin only). Set baseUrl and accessToken variables before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "branchId", "value": "", "type": "string" },
+    { "key": "certificationId", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Create Branch",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const json = pm.response.json();",
+              "  if (json.data && json.data.id) {",
+              "    pm.collectionVariables.set('branchId', json.data.id);",
+              "  }",
+              "  if (json.data && Array.isArray(json.data.certifications) && json.data.certifications.length > 0) {",
+              "    pm.collectionVariables.set('certificationId', json.data.certifications[0].id);",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "branchName", "value": "Ranchi Main Branch", "type": "text" },
+            {
+              "key": "branchAddress",
+              "value": "Elixir Tower, Sethia Compound, Opp. Ranchi Club, Ranchi, Jharkhand 834001",
+              "type": "text"
+            },
+            { "key": "branchMobile", "value": "9876543210", "type": "text" },
+            { "key": "branchEmail", "value": "ranchi@example.com", "type": "text" },
+            {
+              "key": "branchImage",
+              "type": "file",
+              "src": [],
+              "description": "Required single branch image (JPG, JPEG, PNG, WEBP; max 10 MB)"
+            },
+            {
+              "key": "certifications",
+              "type": "file",
+              "src": [],
+              "description": "Optional certification file (repeat key for multiple files, max 10 files, 10 MB each)",
+              "disabled": true
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches"]
+        }
+      }
+    },
+    {
+      "name": "Get All Branches",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches?page=1&limit=20&search=&status=&sortBy=createdAt&sortOrder=desc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches"],
+          "query": [
+            { "key": "page", "value": "1" },
+            { "key": "limit", "value": "20" },
+            { "key": "search", "value": "", "disabled": true },
+            {
+              "key": "status",
+              "value": "active",
+              "description": "active | inactive | deleted | all",
+              "disabled": true
+            },
+            { "key": "sortBy", "value": "createdAt" },
+            { "key": "sortOrder", "value": "desc" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Single Branch",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}"]
+        }
+      }
+    },
+    {
+      "name": "Update Branch",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "branchName", "value": "Ranchi Main Branch Updated", "type": "text" },
+            {
+              "key": "branchAddress",
+              "value": "Elixir Tower, 2nd Floor, Sethia Compound, Ranchi, Jharkhand 834001",
+              "type": "text",
+              "disabled": true
+            },
+            { "key": "branchMobile", "value": "+919876543210", "type": "text", "disabled": true },
+            { "key": "branchEmail", "value": "ranchi@example.com", "type": "text", "disabled": true },
+            {
+              "key": "branchImage",
+              "type": "file",
+              "src": [],
+              "description": "Optional replacement branch image",
+              "disabled": true
+            },
+            {
+              "key": "certifications",
+              "type": "file",
+              "src": [],
+              "description": "Optional additional certification files to append",
+              "disabled": true
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}"]
+        }
+      }
+    },
+    {
+      "name": "Deactivate Branch",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": false\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "Activate Branch",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "Soft Delete Branch",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}"]
+        }
+      }
+    },
+    {
+      "name": "Restore Branch",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}/restore",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}", "restore"]
+        }
+      }
+    },
+    {
+      "name": "Delete Certification",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}/certifications/{{certificationId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}", "certifications", "{{certificationId}}"]
+        }
+      }
+    },
+    {
+      "name": "Get Branch Image (Authenticated)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}/image",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "branches", "{{branchId}}", "image"]
+        }
+      }
+    },
+    {
+      "name": "Download Certification (Authenticated)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/branches/{{branchId}}/certifications/{{certificationId}}/download",
+          "host": ["{{baseUrl}}"],
+          "path": [
+            "api",
+            "v1",
+            "branches",
+            "{{branchId}}",
+            "certifications",
+            "{{certificationId}}",
+            "download"
+          ]
+        }
+      }
+    }
+  ]
+}
