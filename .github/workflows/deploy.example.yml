@@ -1,0 +1,25 @@
+# INACTIVE EXAMPLE WORKFLOW — Rename to deploy.yml only after configuring GitHub Secrets & Environments.
+name: Deploy Backend (Example — Inactive)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    if: false # Keep disabled until explicitly approved for staging/production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      # Production migration MUST be non-destructive:
+      # - run: npx prisma migrate deploy
+      # Deploy via SSH/SSM to EC2 and reload PM2:
+      # - pm2 reload ecosystem.config.cjs --update-env

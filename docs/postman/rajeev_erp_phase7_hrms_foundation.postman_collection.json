@@ -1,0 +1,482 @@
+{
+  "info": {
+    "name": "Dr. Rajeev's Healthcare ERP - Phase 7 HRMS Foundation",
+    "description": "Phase 7 HRMS Foundation API collection covering HRMS Configuration, Access Management, HR Employee Directory, Departments, Designations, Employee Department Assignments, and Versioned HR Policies. No real credentials included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "adminAccessToken", "value": "", "type": "string" },
+    { "key": "hrEmployeeAccessToken", "value": "", "type": "string" },
+    { "key": "branchId", "value": "", "type": "string" },
+    { "key": "erpModuleId", "value": "", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "employeeId", "value": "", "type": "string" },
+    { "key": "assignmentId", "value": "", "type": "string" },
+    { "key": "departmentId", "value": "", "type": "string" },
+    { "key": "designationId", "value": "", "type": "string" },
+    { "key": "policyId", "value": "", "type": "string" },
+    { "key": "policyVersionId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "HRMS Configuration",
+      "item": [
+        {
+          "name": "Configure HRMS Module Binding (Super Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"erpModuleId\": \"{{erpModuleId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/configuration"
+          }
+        },
+        {
+          "name": "Get HRMS Configuration",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/configuration"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HRMS Access Management",
+      "item": [
+        {
+          "name": "Get My Effective HRMS Access",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{hrEmployeeAccessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/my-access"
+          }
+        },
+        {
+          "name": "Get User HRMS Access (Super Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/access/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Replace User HRMS Capability Grants (Super Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    {\n      \"branchId\": \"{{branchId}}\",\n      \"permissions\": [\n        { \"capability\": \"HR_EMPLOYEE_DIRECTORY\", \"canRead\": true, \"canWrite\": false },\n        { \"capability\": \"HR_DEPARTMENTS\", \"canRead\": true, \"canWrite\": true },\n        { \"capability\": \"HR_DESIGNATIONS\", \"canRead\": true, \"canWrite\": false },\n        { \"capability\": \"HR_POLICIES\", \"canRead\": true, \"canWrite\": false }\n      ]\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/access/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Revoke User Branch HRMS Access (Super Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/access/users/{{userId}}/branches/{{branchId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HR Employee Directory",
+      "item": [
+        {
+          "name": "List HR Employees (Cross-Module)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/employees?page=1&limit=20&branchId={{branchId}}"
+          }
+        },
+        {
+          "name": "Get HR Employee By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminAccessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/employees/{{employeeId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HR Departments",
+      "item": [
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"departmentName\": \"Example Department\",\n  \"description\": \"Sample description\",\n  \"branchIds\": [\"{{branchId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/departments"
+          }
+        },
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Department By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}"
+          }
+        },
+        {
+          "name": "Update Department",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}"
+          }
+        },
+        {
+          "name": "Update Department Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"isActive\": false\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/status"
+          }
+        },
+        {
+          "name": "Soft Delete Department",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}"
+          }
+        },
+        {
+          "name": "Restore Department",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/restore"
+          }
+        },
+        {
+          "name": "Assign Branches to Department",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"branchIds\": [\"{{branchId}}\"]\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/branches"
+          }
+        },
+        {
+          "name": "Remove Branch from Department",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/branches/{{branchId}}"
+          }
+        },
+        {
+          "name": "Assign/Replace Department Head",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"employeeProfileId\": \"{{employeeId}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/branches/{{branchId}}/head"
+          }
+        },
+        {
+          "name": "Remove Department Head",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/branches/{{branchId}}/head"
+          }
+        },
+        {
+          "name": "List Department Employees",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/departments/{{departmentId}}/employees"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HR Designations",
+      "item": [
+        {
+          "name": "Create Designation",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"designationName\": \"Example Role\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"description\": \"Sample designation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/designations"
+          }
+        },
+        {
+          "name": "List Designations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/designations?departmentId={{departmentId}}"
+          }
+        },
+        {
+          "name": "Get Designation By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/designations/{{designationId}}"
+          }
+        },
+        {
+          "name": "Update Designation",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Updated role description\"\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/designations/{{designationId}}"
+          }
+        },
+        {
+          "name": "Update Designation Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"isActive\": false\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/designations/{{designationId}}/status"
+          }
+        },
+        {
+          "name": "Soft Delete Designation",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/designations/{{designationId}}"
+          }
+        },
+        {
+          "name": "Restore Designation",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/designations/{{designationId}}/restore"
+          }
+        },
+        {
+          "name": "List Designation Employees",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/designations/{{designationId}}/employees"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HR Employee Assignments",
+      "item": [
+        {
+          "name": "Assign Employee Department & Designation",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"designationId\": \"{{designationId}}\",\n  \"isPrimary\": true,\n  \"effectiveFrom\": \"2026-12-29\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/employees/{{employeeId}}/department-assignments"
+          }
+        },
+        {
+          "name": "List Employee Department Assignments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/employees/{{employeeId}}/department-assignments?includeHistory=true"
+          }
+        },
+        {
+          "name": "Update Employee Department Assignment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"isPrimary\": false\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/employees/{{employeeId}}/department-assignments/{{assignmentId}}"
+          }
+        },
+        {
+          "name": "End Employee Department Assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"effectiveTo\": \"2026-12-31\"\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/employees/{{employeeId}}/department-assignments/{{assignmentId}}/end"
+          }
+        }
+      ]
+    },
+    {
+      "name": "HR Policies",
+      "item": [
+        {
+          "name": "Create Draft Policy",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyName\": \"Organization HR Policy\",\n  \"policyScope\": \"ORGANIZATION\",\n  \"effectiveFrom\": \"2027-01-01\",\n  \"settings\": {\n    \"timezone\": \"Asia/Kolkata\",\n    \"financialYearStartMonth\": 4\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/policies"
+          }
+        },
+        {
+          "name": "List Policies",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/policies"
+          }
+        },
+        {
+          "name": "Resolve Effective Policy",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/policies/effective?branchId={{branchId}}&date=2027-01-01"
+          }
+        },
+        {
+          "name": "Get Policy By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/policies/{{policyId}}"
+          }
+        },
+        {
+          "name": "Update Draft Policy",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyName\": \"Updated Policy Name\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/policies/{{policyId}}"
+          }
+        },
+        {
+          "name": "Create New Policy Version",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"effectiveFrom\": \"2027-04-01\",\n  \"settings\": {}\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/hrms/policies/{{policyId}}/versions"
+          }
+        },
+        {
+          "name": "Publish Policy Version",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"closePrevious\": false\n}" },
+            "url": "{{baseUrl}}/api/v1/hrms/policies/{{policyId}}/versions/{{policyVersionId}}/publish"
+          }
+        },
+        {
+          "name": "List Policy Versions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/policies/{{policyId}}/versions"
+          }
+        },
+        {
+          "name": "Get Policy Version By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/api/v1/hrms/policies/{{policyId}}/versions/{{policyVersionId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

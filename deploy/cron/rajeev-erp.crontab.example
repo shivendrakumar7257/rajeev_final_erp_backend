@@ -1,0 +1,42 @@
+# Rajeev Healthcare ERP — Example Ubuntu EC2 Crontab (UTC timestamps)
+# DO NOT install during development. Review schedules and IST/UTC conversions before staging.
+# IST = UTC + 05:30 (e.g., 02:00 IST = 20:30 UTC previous day)
+
+PROJECT_DIR=/opt/rajeev_final_erp_backend
+RUN=/opt/rajeev_final_erp_backend/deploy/cron/run-job.sh
+
+# Phase 8: Document expiry reminders — daily 09:00 IST (03:30 UTC)
+30 3 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-document-reminders
+
+# Phase 9: Attendance finalization — daily 02:00 IST (20:30 UTC)
+30 20 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:finalize-attendance
+
+# Phase 10: Approval reminders — hourly at :15 UTC
+15 * * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-approval-reminders
+# Phase 10: Leave accruals — 1st of month 01:00 IST (19:30 UTC prev day)
+30 19 28-31 * * [ "$(date -u -d tomorrow +%d)" = "01" ] && PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-leave-accruals
+# Phase 10: Expire leave credits — daily 00:30 IST (19:00 UTC)
+0 19 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:expire-leave-credits
+# Phase 10: Overtime processing — daily 03:00 IST (21:30 UTC)
+30 21 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-overtime
+# Phase 10: Attendance reconciliation — daily 04:00 IST (22:30 UTC)
+30 22 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:reconcile-attendance
+
+# Phase 11: Payroll background jobs (NOT auto-approve, NOT auto-pay)
+*/15 * * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-payroll-jobs
+*/30 * * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-payroll-notifications
+0 5 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:reconcile-payroll-payments
+
+# Phase 12: Compliance reminders — daily 09:30 IST (04:00 UTC)
+0 4 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:process-compliance-reminders
+# Phase 12: Reconcile financial inputs — daily 06:00 IST (00:30 UTC)
+30 0 * * * PROJECT_DIR=$PROJECT_DIR $RUN hrms:reconcile-financial-inputs
+
+# NOTE: Period-end / manual-authorized financial commands are intentionally NOT auto-scheduled:
+# - hrms:process-leave-year-close (PERIOD_END_CONTROLLED)
+# - hrms:validate-payroll (MANUAL_AUTHORIZED / DRY_RUN_ONLY)
+# - hrms:generate-payslips (EVENT_DRIVEN / MANUAL_AUTHORIZED)
+# - hrms:prepare-loan-recoveries (PERIOD_END_CONTROLLED)
+# - hrms:prepare-reimbursements (PERIOD_END_CONTROLLED)
+# - hrms:process-bonus-eligibility (MANUAL_AUTHORIZED)
+# - hrms:prepare-statutory-inputs (PERIOD_END_CONTROLLED)

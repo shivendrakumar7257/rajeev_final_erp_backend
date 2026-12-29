@@ -9,6 +9,22 @@ const { Pool } = pg;
 
 function buildPoolConfig(): pg.PoolConfig {
   const url = new URL(env.DATABASE_URL);
+  const dbName = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
+
+  // Hard runtime safeguard: under NODE_ENV=test, refuse to connect to any non-test database.
+  if (env.IS_TEST) {
+    const lowerDb = dbName.toLowerCase();
+    if (
+      lowerDb === 'rajeev_final_erp_backend' ||
+      lowerDb === 'postgres' ||
+      !/(^|_)test($|_)/i.test(lowerDb)
+    ) {
+      throw new Error(
+        `DATABASE_SAFETY_ABORT: Refusing to open PostgreSQL pool to "${dbName}" while NODE_ENV=test.`,
+      );
+    }
+  }
+
   const sslMode = url.searchParams.get('sslmode')?.toLowerCase();
 
   const shouldUseSsl =

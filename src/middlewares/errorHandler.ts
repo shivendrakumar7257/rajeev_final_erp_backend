@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { env } from '../config/env.js';
-import { logger, sanitizeForLog } from '../config/logger.js';
+import { logger, redactVerificationUrl, sanitizeForLog } from '../config/logger.js';
 import { ApiError } from '../utils/apiError.js';
 import { sendError } from '../utils/response.js';
 
@@ -57,7 +57,7 @@ export function errorHandlerMiddleware(
       );
     } else if (err.statusCode === 401 || err.statusCode === 403 || err.statusCode === 429) {
       logger.warn(
-        { requestId, method: req.method, path: req.originalUrl, code: err.code },
+        { requestId, method: req.method, path: redactVerificationUrl(req.originalUrl), code: err.code },
         err.message,
       );
     }
@@ -108,7 +108,7 @@ export function errorHandlerMiddleware(
     {
       requestId,
       method: req.method,
-      path: req.originalUrl,
+      path: redactVerificationUrl(req.originalUrl),
       err: {
         name: errorObj.name,
         message: sanitizeForLog(errorObj.message),

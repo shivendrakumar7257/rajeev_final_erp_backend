@@ -2,6 +2,8 @@ import { Router, type RequestHandler } from 'express';
 import { authenticate } from '../../middlewares/authenticate.js';
 import { csrfProtection } from '../../middlewares/csrf.js';
 import { validate } from '../../middlewares/validate.js';
+import { requireOnboardedUser } from '../access/authorization.service.js';
+import { getMyAccessController } from '../admin-access/admin-access.controller.js';
 import {
   changePasswordController,
   firstLoginChangePasswordController,
@@ -73,6 +75,8 @@ export function createAuthRouter(limiters: AuthRouterLimiters): Router {
     validate({ query: loginHistoryQuerySchema }),
     loginHistoryController,
   );
+
+  router.get('/my-access', authenticate, requireOnboardedUser, getMyAccessController);
 
   return router;
 }

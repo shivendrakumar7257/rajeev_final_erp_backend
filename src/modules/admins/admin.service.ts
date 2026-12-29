@@ -93,10 +93,17 @@ export class AdminService {
     const aadhaarLastFour = input.aadhaarNumber.slice(-4);
 
     // Pre-flight uniqueness checks before expensive image processing & file uploads
-    const [existingEmail, existingMobile, existingAadhaar] = await Promise.all([
+    const [existingEmail, existingMobile, existingAadhaar, existingRegistry] = await Promise.all([
       adminRepository.findUserByEmailInsensitive(input.email),
       adminRepository.findUserByMobile(input.mobile),
       adminRepository.findByAadhaarFingerprint(auth.organizationId, aadhaarFingerprint),
+      prisma.aadhaarIdentityRegistry.findFirst({
+        where: {
+          organizationId: auth.organizationId,
+          aadhaarFingerprint,
+        },
+        select: { id: true },
+      }),
     ]);
 
     if (existingEmail) {
@@ -108,9 +115,9 @@ export class AdminService {
         'MOBILE_EXISTS',
       );
     }
-    if (existingAadhaar) {
+    if (existingAadhaar || existingRegistry) {
       throw ApiError.conflict(
-        'An administrator with this Aadhaar number already exists in the organization',
+        'An identity with this Aadhaar number already exists in the organization',
         'AADHAAR_EXISTS',
       );
     }
@@ -186,6 +193,15 @@ export class AdminService {
           },
           tx,
         );
+
+        await tx.aadhaarIdentityRegistry.create({
+          data: {
+            organizationId: auth.organizationId,
+            userId: graph.record.userId,
+            aadhaarFingerprint,
+            identityType: 'ADMIN',
+          },
+        });
 
         await auditService.record(
           {
@@ -364,9 +380,17 @@ export class AdminService {
         newAadhaarFingerprint,
         adminId,
       );
-      if (duplicate) {
+      const registryDuplicate = await prisma.aadhaarIdentityRegistry.findFirst({
+        where: {
+          organizationId: auth.organizationId,
+          aadhaarFingerprint: newAadhaarFingerprint,
+          userId: { not: existing.userId },
+        },
+        select: { id: true },
+      });
+      if (duplicate || registryDuplicate) {
         throw ApiError.conflict(
-          'An administrator with this Aadhaar number already exists in the organization',
+          'An identity with this Aadhaar number already exists in the organization',
           'AADHAAR_EXISTS',
         );
       }
@@ -447,6 +471,21 @@ export class AdminService {
           where: { id: adminId },
           data: profileUpdate,
         });
+
+        if (newAadhaarFingerprint !== undefined) {
+          await tx.aadhaarIdentityRegistry.upsert({
+            where: { userId: locked.userId },
+            create: {
+              organizationId: auth.organizationId,
+              userId: locked.userId,
+              aadhaarFingerprint: newAadhaarFingerprint,
+              identityType: 'ADMIN',
+            },
+            update: {
+              aadhaarFingerprint: newAadhaarFingerprint,
+            },
+          });
+        }
 
         const updatedFields = [
           ...(input.fullName !== undefined ? ['fullName'] : []),

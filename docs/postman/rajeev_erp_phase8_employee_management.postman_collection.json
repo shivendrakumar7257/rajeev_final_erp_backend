@@ -1,0 +1,88 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 8 Employee Management",
+    "description": "Phase 8: Complete Employee Profiles, Employee Documents, Employee ID Cards, Public QR Verification, HR Onboarding, Policy Acknowledgments, and Letters. No real credentials included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "hrAccessToken", "value": "" },
+    { "key": "employeeAccessToken", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "departmentId", "value": "" },
+    { "key": "designationId", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "documentId", "value": "" },
+    { "key": "documentVersionId", "value": "" },
+    { "key": "cardId", "value": "" },
+    { "key": "onboardingId", "value": "" },
+    { "key": "taskId", "value": "" },
+    { "key": "templateId", "value": "" },
+    { "key": "policyVersionId", "value": "" },
+    { "key": "letterId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Employee Profiles",
+      "item": [
+        { "name": "Get Employee Profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/profile" } },
+        { "name": "Update Employee Profile", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"maritalStatus\": \"MARRIED\",\n  \"nationality\": \"Indian\",\n  \"sameAsCurrentAddress\": true\n}" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/profile" } },
+        { "name": "Get Profile Completion", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/profile/completion" } },
+        { "name": "Self - Get My Profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/me/profile" } },
+        { "name": "Self - Update My Profile", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"personalEmail\": \"employee.personal@example.com\"\n}" }, "url": "{{baseUrl}}/hrms/me/profile" } },
+        { "name": "Add Emergency Contact", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Sample Contact\",\n  \"relationship\": \"Spouse\",\n  \"mobile\": \"+919876543210\",\n  \"isPrimary\": true\n}" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/emergency-contacts" } },
+        { "name": "List Dependents", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/dependents" } },
+        { "name": "Add Qualification", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"qualificationName\": \"MBBS\",\n  \"institutionName\": \"Sample Medical College\",\n  \"universityOrBoard\": \"State University\",\n  \"startYear\": 2012,\n  \"passingYear\": 2017,\n  \"resultType\": \"PERCENTAGE\",\n  \"resultValue\": \"78.5\"\n}" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/qualifications" } },
+        { "name": "Add Work Experience", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"companyName\": \"Sample Hospital\",\n  \"designation\": \"Resident Physician\",\n  \"joiningDate\": \"2018-01-01\",\n  \"relievingDate\": \"2021-12-31\",\n  \"isCurrentEmployment\": false\n}" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/work-experiences" } },
+        { "name": "Add Professional Registration", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"registrationType\": \"Medical Licence\",\n  \"registrationNumber\": \"REG-SAMPLE-001\",\n  \"issuingAuthority\": \"State Medical Council\",\n  \"issueDate\": \"2022-01-01\",\n  \"expiryDate\": \"2027-01-01\"\n}" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/professional-registrations" } }
+      ]
+    },
+    {
+      "name": "2. Document Management",
+      "item": [
+        { "name": "Create Document Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"categoryCode\": \"EDU_CERT\",\n  \"categoryName\": \"Educational Certificate\",\n  \"isRequired\": true,\n  \"allowMultiple\": true,\n  \"requiresVerification\": true,\n  \"requiresExpiryDate\": false,\n  \"isSensitive\": false\n}" }, "url": "{{baseUrl}}/hrms/document-categories" } },
+        { "name": "List Document Categories", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/document-categories" } },
+        { "name": "Upload Employee Document", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "body": { "mode": "formdata", "formdata": [{ "key": "categoryId", "value": "{{categoryId}}", "type": "text" }, { "key": "title", "value": "Degree Certificate", "type": "text" }, { "key": "file", "type": "file", "src": "" }] }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/documents" } },
+        { "name": "List Employee Documents", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/documents" } },
+        { "name": "Download Document", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/documents/{{documentId}}/download" } },
+        { "name": "Verify Document Version", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/hrms/documents/{{documentId}}/versions/{{documentVersionId}}/verify" } },
+        { "name": "Reject Document Version", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"reason\": \"Document image is illegible\" }" }, "url": "{{baseUrl}}/hrms/documents/{{documentId}}/versions/{{documentVersionId}}/reject" } },
+        { "name": "List Expiring Documents", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/documents/expiring?withinDays=30" } },
+        { "name": "List Expired Documents", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/documents/expired" } },
+        { "name": "Self - List My Documents", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/me/documents" } }
+      ]
+    },
+    {
+      "name": "3. Employee ID Cards",
+      "item": [
+        { "name": "Save ID Card Settings", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"organizationDisplayName\": \"Sample Healthcare Clinic\",\n  \"companyAddress\": \"100 Demo Street, Example City 000001\",\n  \"officialContactNumber\": \"+919876543210\",\n  \"primaryColor\": \"#0F4C81\",\n  \"secondaryColor\": \"#1E88E5\",\n  \"validityMonths\": 24,\n  \"showBloodGroup\": true,\n  \"showEmergencyContact\": false,\n  \"publicQrVerificationEnabled\": false\n}" }, "url": "{{baseUrl}}/hrms/id-card-settings" } },
+        { "name": "Generate Employee ID Card", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/id-cards" } },
+        { "name": "Download Employee ID Card PDF", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/id-cards/{{cardId}}/download" } },
+        { "name": "Revoke ID Card", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"reason\": \"Employee transferred\" }" }, "url": "{{baseUrl}}/hrms/id-cards/{{cardId}}/revoke" } },
+        { "name": "Replace ID Card", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"reason\": \"Card damaged\" }" }, "url": "{{baseUrl}}/hrms/id-cards/{{cardId}}/replace" } },
+        { "name": "Bulk Generate ID Cards", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"employeeIds\": [\"{{employeeId}}\"],\n  \"layout\": \"A4\",\n  \"regenerateExisting\": false\n}" }, "url": "{{baseUrl}}/hrms/id-cards/bulk-generate" } },
+        { "name": "Self - Get My ID Card", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/me/id-card" } },
+        { "name": "Public - Verify QR Token", "request": { "method": "GET", "url": "{{baseUrl}}/public/employee-cards/verify/REPLACE_WITH_TOKEN" } }
+      ]
+    },
+    {
+      "name": "4. HR Onboarding & Letters",
+      "item": [
+        { "name": "Create Onboarding Template", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"templateName\": \"Standard Joining Checklist\",\n  \"isDefault\": true,\n  \"isActive\": true,\n  \"items\": [\n    { \"itemName\": \"Complete Personal Profile\", \"itemType\": \"PROFILE_COMPLETION\", \"responsibleParty\": \"EMPLOYEE\", \"isMandatory\": true, \"displayOrder\": 1, \"dueAfterDays\": 7 }\n  ]\n}" }, "url": "{{baseUrl}}/hrms/onboarding-templates" } },
+        { "name": "Start Employee Onboarding", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"templateId\": \"{{templateId}}\" }" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/onboarding/start" } },
+        { "name": "Complete Onboarding Task", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"notes\": \"Completed\" }" }, "url": "{{baseUrl}}/hrms/onboarding/{{onboardingId}}/tasks/{{taskId}}/complete" } },
+        { "name": "Submit Onboarding", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/onboarding/{{onboardingId}}/submit" } },
+        { "name": "Approve Onboarding", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{}" }, "url": "{{baseUrl}}/hrms/onboarding/{{onboardingId}}/approve" } },
+        { "name": "Complete Onboarding", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/onboarding/{{onboardingId}}/complete" } },
+        { "name": "Self - Acknowledge Policy", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/me/policies/{{policyVersionId}}/acknowledge" } },
+        { "name": "Create Letter Template", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"letterType\": \"APPOINTMENT_LETTER\",\n  \"templateName\": \"Standard Appointment Letter\",\n  \"subject\": \"Appointment Letter - {{employeeFullName}}\",\n  \"bodyContent\": \"Dear {{employeeFullName}}, we appoint you as {{designationName}} at {{branchName}} effective {{joiningDate}}.\"\n}" }, "url": "{{baseUrl}}/hrms/letter-templates" } },
+        { "name": "Issue Letter", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{ \"templateId\": \"{{templateId}}\", \"probationPeriod\": \"90 days\", \"noticePeriod\": \"30 days\" }" }, "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/letters/issue" } },
+        { "name": "Download Letter", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/letters/{{letterId}}/download" } },
+        { "name": "Phase 8 Operational Summary", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/hrms/employee-management/summary" } }
+      ]
+    }
+  ]
+}

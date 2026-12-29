@@ -6,7 +6,7 @@ import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import { corsOptions } from './config/cors.js';
 import { env } from './config/env.js';
-import { logger } from './config/logger.js';
+import { logger, redactVerificationUrl } from './config/logger.js';
 import { helmetOptions, REQUEST_BODY_LIMIT } from './config/security.js';
 import { buildOpenApiSpec } from './docs/openapi.js';
 import { errorHandlerMiddleware } from './middlewares/errorHandler.js';
@@ -42,7 +42,7 @@ export function createApp(): Express {
       serializers: {
         req: (req: { method?: string; url?: string; remoteAddress?: string }) => ({
           method: req.method,
-          url: req.url,
+          url: redactVerificationUrl(req.url),
           remoteAddress: req.remoteAddress,
         }),
         res: (res: { statusCode?: number }) => ({

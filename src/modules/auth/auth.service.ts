@@ -819,6 +819,11 @@ export class AuthService {
         data: { onboardingCompletedAt: now },
       });
 
+      const updatedEmployee = await tx.employeeProfile.updateMany({
+        where: { userId: challenge.userId },
+        data: { onboardingCompletedAt: now },
+      });
+
       await adminRepository.revokeActiveInvitationsAndChallenges(challenge.userId, now, tx);
 
       const revokedSessions = await sessionRepository.revokeAllUserSessionsAndTokens(
@@ -832,7 +837,10 @@ export class AuthService {
         {
           organizationId: challenge.user.organizationId,
           actorId: challenge.userId,
-          action: 'ADMIN_FIRST_PASSWORD_CHANGED',
+          action:
+            updatedEmployee.count > 0
+              ? 'EMPLOYEE_FIRST_PASSWORD_CHANGED'
+              : 'ADMIN_FIRST_PASSWORD_CHANGED',
           entityType: 'User',
           entityId: challenge.userId,
           requestId: meta.requestId,

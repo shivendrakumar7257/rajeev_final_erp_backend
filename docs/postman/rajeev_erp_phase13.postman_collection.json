@@ -1,0 +1,88 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Phase 13 Recruitment & Employee Growth",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Synthetic environment-variable-driven Postman collection for Phase 13 HRMS endpoints."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "jobId", "value": "" },
+    { "key": "candidateAppId", "value": "" },
+    { "key": "interviewId", "value": "" },
+    { "key": "offerId", "value": "" },
+    { "key": "probationId", "value": "" },
+    { "key": "cycleId", "value": "" },
+    { "key": "reviewId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Public Careers",
+      "item": [
+        { "name": "List Public Jobs", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/public/careers/jobs" } },
+        { "name": "Get Public Job", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/public/careers/jobs/{{jobId}}" } },
+        { "name": "Apply Public Job", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/public/careers/jobs/{{jobId}}/apply" } },
+        { "name": "Accept Offer by Token", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/public/careers/offers/accept" } },
+        { "name": "Reject Offer by Token", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/public/careers/offers/reject" } }
+      ]
+    },
+    {
+      "name": "Recruitment — Jobs, Candidates, Interviews & Offers",
+      "item": [
+        { "name": "Create Job", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs" } },
+        { "name": "List Jobs", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs" } },
+        { "name": "Get Job", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs/{{jobId}}" } },
+        { "name": "Submit Job", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs/{{jobId}}/submit" } },
+        { "name": "Approve Job", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs/{{jobId}}/approve" } },
+        { "name": "Publish Job", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs/{{jobId}}/publish" } },
+        { "name": "Hold Job", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs/{{jobId}}/hold" } },
+        { "name": "Close Job", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/jobs/{{jobId}}/close" } },
+        { "name": "Create Candidate", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates" } },
+        { "name": "List Candidates", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates" } },
+        { "name": "Change Stage", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates/{{candidateAppId}}/stage" } },
+        { "name": "Candidate History", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates/{{candidateAppId}}/history" } },
+        { "name": "Download Resume", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates/{{candidateAppId}}/resume" } },
+        { "name": "Schedule Interview", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/interviews" } },
+        { "name": "Submit Feedback", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/interviews/{{interviewId}}/feedback" } },
+        { "name": "Create Offer", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates/{{candidateAppId}}/offers" } },
+        { "name": "Approve Offer", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/offers/{{offerId}}/approve" } },
+        { "name": "Issue Offer", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/offers/{{offerId}}/issue" } },
+        { "name": "Convert Candidate", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/candidates/{{candidateAppId}}/convert-to-employee" } }
+      ]
+    },
+    {
+      "name": "Probation & Confirmation",
+      "item": [
+        { "name": "List Probations", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/probations" } },
+        { "name": "Upcoming Probations", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/probations/upcoming" } },
+        { "name": "Overdue Probations", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/probations/overdue" } },
+        { "name": "Review Probation", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/probations/{{probationId}}/review" } },
+        { "name": "Extend Probation", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/probations/{{probationId}}/extend" } },
+        { "name": "Confirm Employee", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/probations/{{probationId}}/confirm" } },
+        { "name": "My Probation", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/probation" } }
+      ]
+    },
+    {
+      "name": "Performance & Appraisals",
+      "item": [
+        { "name": "Create Cycle", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/performance-cycles" } },
+        { "name": "Create Template", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/performance-templates" } },
+        { "name": "Create Review", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/performance-reviews" } },
+        { "name": "Self Review", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/performance/{{reviewId}}/self-review" } },
+        { "name": "Manager Review", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/performance-reviews/{{reviewId}}/manager-review" } },
+        { "name": "HR Review", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/performance-reviews/{{reviewId}}/hr-review" } },
+        { "name": "Finalize Review", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/performance-reviews/{{reviewId}}/finalize" } }
+      ]
+    },
+    {
+      "name": "Promotions, Increments & Transfers",
+      "item": [
+        { "name": "Create Promotion", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/promotions" } },
+        { "name": "Preview Increment", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/increments/preview" } },
+        { "name": "Create Increment", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/increments" } },
+        { "name": "Create Transfer", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/transfers" } },
+        { "name": "My Employment History", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/employment-history" } }
+      ]
+    }
+  ]
+}

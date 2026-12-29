@@ -1,0 +1,184 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP — Phase 10 (Regularization, Overtime, Leave & Holiday)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sequential workflow collection for Phase 10 HRMS. Contains no hardcoded credentials."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "superAdminAccessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "hrAccessToken", "value": "" },
+    { "key": "managerAccessToken", "value": "" },
+    { "key": "employeeAccessToken", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "departmentId", "value": "" },
+    { "key": "leaveTypeId", "value": "" },
+    { "key": "leavePolicyId", "value": "" },
+    { "key": "leaveRequestId", "value": "" },
+    { "key": "regularizationId", "value": "" },
+    { "key": "overtimePolicyId", "value": "" },
+    { "key": "overtimeRequestId", "value": "" },
+    { "key": "holidayId", "value": "" },
+    { "key": "approvalId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 Create Leave Type",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/leave-types",
+        "body": { "mode": "raw", "raw": "{\n  \"leaveCode\": \"CL\",\n  \"leaveName\": \"Casual Leave\",\n  \"paymentType\": \"PAID\",\n  \"balanceUnit\": \"DAYS\",\n  \"requiresBalance\": true\n}" }
+      }
+    },
+    {
+      "name": "02 Create Leave Policy",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/leave-policies",
+        "body": { "mode": "raw", "raw": "{\n  \"leaveTypeId\": \"{{leaveTypeId}}\",\n  \"policyName\": \"Default CL Policy\",\n  \"isOrgDefault\": true,\n  \"version\": {\n    \"effectiveFrom\": \"2027-01-01\",\n    \"annualAllocation\": 12,\n    \"accrualFrequency\": \"ANNUAL\",\n    \"halfDayAllowed\": true\n  }\n}" }
+      }
+    },
+    {
+      "name": "03 Publish Leave Policy Version",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/hrms/leave-policies/{{leavePolicyId}}/versions/{{leavePolicyVersionId}}/publish"
+      }
+    },
+    {
+      "name": "04 Configure Approval Workflow",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/approval-workflows",
+        "body": { "mode": "raw", "raw": "{\n  \"requestType\": \"LEAVE\",\n  \"workflowName\": \"Two-Step Leave Approval\",\n  \"isDefault\": true,\n  \"effectiveFrom\": \"2026-01-01\",\n  \"minimumApprovalLevels\": 2,\n  \"steps\": [\n    { \"stepOrder\": 1, \"stepName\": \"Manager Approval\", \"approverType\": \"REPORTING_MANAGER\" },\n    { \"stepOrder\": 2, \"stepName\": \"HR Approval\", \"approverType\": \"AUTHORIZED_HR\" }\n  ]\n}" }
+      }
+    },
+    {
+      "name": "05 Allocate Employee Leave Balance",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/leave-balances/{{employeeId}}/adjust",
+        "body": { "mode": "raw", "raw": "{\n  \"leaveTypeId\": \"{{leaveTypeId}}\",\n  \"leaveYearKey\": \"2027\",\n  \"adjustmentType\": \"OPENING_BALANCE\",\n  \"units\": 12,\n  \"reason\": \"Initial annual allocation\"\n}" }
+      }
+    },
+    {
+      "name": "06 Employee View Leave Balance",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/hrms/me/leave-balances"
+      }
+    },
+    {
+      "name": "07 Employee Preview Leave",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/me/leaves/preview",
+        "body": { "mode": "raw", "raw": "{\n  \"leaveTypeId\": \"{{leaveTypeId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"fromDate\": \"2027-01-04\",\n  \"toDate\": \"2027-01-08\",\n  \"durationType\": \"FULL_DAY\"\n}" }
+      }
+    },
+    {
+      "name": "08 Employee Submit Leave",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/me/leaves",
+        "body": { "mode": "raw", "raw": "{\n  \"leaveTypeId\": \"{{leaveTypeId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"fromDate\": \"2027-01-04\",\n  \"toDate\": \"2027-01-05\",\n  \"durationType\": \"FULL_DAY\",\n  \"reason\": \"Family function\",\n  \"submitImmediately\": true\n}" }
+      }
+    },
+    {
+      "name": "09 Manager Approve Leave",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{managerAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/approvals/{{approvalId}}/approve",
+        "body": { "mode": "raw", "raw": "{ \"comment\": \"Approved at manager level\" }" }
+      }
+    },
+    {
+      "name": "10 HR Final Approve Leave",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/approvals/{{approvalId}}/approve",
+        "body": { "mode": "raw", "raw": "{ \"comment\": \"Final HR approval\" }" }
+      }
+    },
+    {
+      "name": "11 Verify Leave Ledger",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/hrms/me/leave-ledger"
+      }
+    },
+    {
+      "name": "12 Employee Submit Attendance Regularization",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/me/regularizations",
+        "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"dutyDate\": \"2026-12-28\",\n  \"correctionType\": \"MISSED_CHECKOUT\",\n  \"requestedCheckOutAt\": \"2026-12-28T18:00:00+05:30\",\n  \"reason\": \"Network issue during checkout\",\n  \"submitImmediately\": true\n}" }
+      }
+    },
+    {
+      "name": "13 HR Approve Regularization",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/regularizations/{{regularizationId}}/approve",
+        "body": { "mode": "raw", "raw": "{ \"comment\": \"Verified duty log\" }" }
+      }
+    },
+    {
+      "name": "14 Verify Overtime List",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/hrms/overtime"
+      }
+    },
+    {
+      "name": "15 Approve Overtime Request",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/overtime/requests/{{overtimeRequestId}}/approve",
+        "body": { "mode": "raw", "raw": "{ \"approvedSeconds\": 3600, \"settlementMethod\": \"PAID_OVERTIME\", \"reason\": \"Verified extra duty\" }" }
+      }
+    },
+    {
+      "name": "16 Create Holiday",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/hrms/holidays",
+        "body": { "mode": "raw", "raw": "{\n  \"calendarId\": \"{{holidayCalendarId}}\",\n  \"holidayName\": \"Republic Day\",\n  \"holidayType\": \"PUBLIC_HOLIDAY\",\n  \"startDate\": \"2027-01-26\",\n  \"endDate\": \"2027-01-26\",\n  \"isOrgWide\": true,\n  \"isPaid\": true\n}" }
+      }
+    },
+    {
+      "name": "17 Publish Holiday",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/hrms/holidays/{{holidayId}}/publish"
+      }
+    },
+    {
+      "name": "18 Verify Payroll-Ready Summary",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/hrms/attendance/payroll-summary?year=2027&month=1"
+      }
+    }
+  ]
+}

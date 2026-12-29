@@ -1,0 +1,66 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Phase 12 Financial & Statutory Compliance",
+    "description": "Sequential workflows for Employee Loans & Salary Advances, Expenses & Reimbursements, Bonus & Incentives, and Indian Statutory Compliance (all synthetic variables only).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "superAdminAccessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "hrAccessToken", "value": "" },
+    { "key": "employeeAccessToken", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "loanTypeId", "value": "" },
+    { "key": "loanPolicyId", "value": "" },
+    { "key": "loanId", "value": "" },
+    { "key": "expenseCategoryId", "value": "" },
+    { "key": "expenseClaimId", "value": "" },
+    { "key": "bonusPolicyId", "value": "" },
+    { "key": "bonusId", "value": "" },
+    { "key": "statutorySchemeId", "value": "" },
+    { "key": "statutoryRuleId", "value": "" },
+    { "key": "payrollPeriodId", "value": "" },
+    { "key": "payrollRunId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Loan & Salary Advance",
+      "item": [
+        { "name": "Create Loan Type", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/loan-types", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"loanTypeCode\":\"STAFF_LOAN\",\"loanTypeName\":\"Staff Personal Loan\",\"category\":\"EMPLOYEE_LOAN\"}" } } },
+        { "name": "Create Loan Policy", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/loan-policies", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"loanTypeId\":\"{{loanTypeId}}\",\"policyName\":\"Standard Loan Policy\",\"initialVersion\":{\"minLoanAmount\":\"1000.00\",\"maxLoanAmount\":\"100000.00\",\"minRepaymentMonths\":1,\"maxRepaymentMonths\":24,\"interestMethod\":\"FLAT_INTEREST\",\"annualInterestRate\":\"10.00\",\"effectiveFrom\":\"2026-01-01\"}}" } } },
+        { "name": "Preview My Loan EMI", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/loans/preview", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"loanTypeId\":\"{{loanTypeId}}\",\"requestedAmount\":\"60000.00\",\"requestedRepaymentMonths\":12}" } } },
+        { "name": "Approve Loan", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/loans/{{loanId}}/approve", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"remarks\":\"Approved after affordability check\"}" } } },
+        { "name": "Disburse Loan", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/loans/{{loanId}}/disburse", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"paymentDate\":\"2027-01-01\",\"paymentMode\":\"BANK_TRANSFER\",\"transactionReference\":\"TXN-SAMPLE-001\",\"idempotencyKey\":\"disb-sample-001\"}" } } },
+        { "name": "Download Loan Statement PDF", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/loans/{{loanId}}/statement" } }
+      ]
+    },
+    {
+      "name": "2. Expense & Reimbursement",
+      "item": [
+        { "name": "Create Expense Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/expense-categories", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"categoryCode\":\"TRAVEL\",\"categoryName\":\"Official Travel\",\"requiresReceipt\":true,\"requiresInvoiceNumber\":true,\"requiresVendorName\":true}" } } },
+        { "name": "Create Expense Claim", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/expenses", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"title\":\"Travel Claim\",\"reimbursementMethod\":\"SEPARATE_PAYMENT\",\"items\":[{\"categoryId\":\"{{expenseCategoryId}}\",\"expenseDate\":\"2026-12-20\",\"amount\":\"5000.00\",\"vendorName\":\"Sample Rail\",\"invoiceNumber\":\"INV-001\",\"businessPurpose\":\"Client site visit\"}]}" } } },
+        { "name": "Approve Claim", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/expenses/{{expenseClaimId}}/approve", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"remarks\":\"Verified\"}" } } },
+        { "name": "Record Reimbursement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/expenses/{{expenseClaimId}}/reimburse", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"method\":\"SEPARATE_PAYMENT\",\"amount\":\"4200.00\",\"paymentDate\":\"2026-12-28\",\"paymentMode\":\"BANK_TRANSFER\",\"idempotencyKey\":\"reimb-sample-001\"}" } } }
+      ]
+    },
+    {
+      "name": "3. Bonus & Incentives",
+      "item": [
+        { "name": "Create Bonus Policy", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/bonus-policies", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"policyName\":\"Performance Slab Incentive\",\"awardTypeId\":\"{{bonusPolicyId}}\"}" } } },
+        { "name": "List Bonus Awards", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/bonuses" } },
+        { "name": "Approve Bonus Award", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/bonuses/{{bonusId}}/approve", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"targetPayrollPeriodId\":\"{{payrollPeriodId}}\"}" } } }
+      ]
+    },
+    {
+      "name": "4. Statutory Compliance & Tax",
+      "item": [
+        { "name": "Create Statutory Scheme", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/statutory/schemes", "body": { "mode": "raw", "options": { "raw": { "language": "json" } }, "raw": "{\"schemeCode\":\"EPF_SCHEME\",\"schemeName\":\"Provident Fund\",\"schemeType\":\"EPF\"}" } } },
+        { "name": "List Statutory Rules", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/statutory/rules" } },
+        { "name": "Compliance Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/compliance/dashboard" } },
+        { "name": "Unified Financial Summary", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/financial-summary" } }
+      ]
+    }
+  ]
+}

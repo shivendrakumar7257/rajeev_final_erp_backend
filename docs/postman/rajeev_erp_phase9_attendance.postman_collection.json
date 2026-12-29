@@ -1,0 +1,209 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 9 Attendance, Shifts, Roster & Breaks",
+    "description": "Complete sequential Phase 9 workflow: create shift -> create roster -> assign employee -> publish roster -> configure attendance settings -> create break type -> employee check-in -> start/end break -> check-out -> view attendance -> dashboard -> export. No real credentials included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "accessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "hrAccessToken", "value": "" },
+    { "key": "employeeAccessToken", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "departmentId", "value": "" },
+    { "key": "shiftId", "value": "" },
+    { "key": "shiftVersionId", "value": "" },
+    { "key": "rosterId", "value": "" },
+    { "key": "rosterEntryId", "value": "" },
+    { "key": "attendanceId", "value": "" },
+    { "key": "attendanceSessionId", "value": "" },
+    { "key": "breakTypeId", "value": "" },
+    { "key": "breakId", "value": "" },
+    { "key": "locationId", "value": "" },
+    { "key": "swapRequestId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01. Create Shift",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/hrms/shifts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"shiftName\": \"General Shift\",\n  \"shiftType\": \"FIXED\",\n  \"branchIds\": [\"{{branchId}}\"],\n  \"startTime\": \"09:00\",\n  \"endTime\": \"18:00\",\n  \"endsNextDay\": false,\n  \"gracePeriodMinutes\": 15,\n  \"defaultBreakMinutes\": 60\n}"
+        }
+      }
+    },
+    {
+      "name": "02. Create Draft Roster",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/hrms/rosters",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"rosterName\": \"Weekly Hospital Duty\",\n  \"periodStart\": \"2026-12-29\",\n  \"periodEnd\": \"2027-01-04\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03. Assign Employee to Roster",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/hrms/rosters/{{rosterId}}/entries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"employeeProfileId\": \"{{employeeId}}\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"shiftId\": \"{{shiftId}}\",\n  \"dutyDate\": \"2026-12-29\",\n  \"dutyType\": \"REGULAR\"\n}"
+        }
+      }
+    },
+    {
+      "name": "04. Publish Roster",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/hrms/rosters/{{rosterId}}/publish"
+      }
+    },
+    {
+      "name": "05. Configure Branch Attendance Policy",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/hrms/attendance-settings/branches/{{branchId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"attendanceEnabled\": true,\n  \"networkValidationMode\": \"GPS_ONLY\",\n  \"gpsRequired\": true,\n  \"geofenceRequired\": true,\n  \"maxLocationAccuracyMeters\": 100,\n  \"locationMaxAgeSeconds\": 120,\n  \"selfieRequiredAtCheckIn\": false,\n  \"evidenceRetentionDays\": 90\n}"
+        }
+      }
+    },
+    {
+      "name": "06. Create Break Type",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/hrms/break-types",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"breakName\": \"Lunch Break\",\n  \"defaultDurationMinutes\": 45,\n  \"maximumDurationMinutes\": 60,\n  \"isPaid\": false,\n  \"requiresReason\": false\n}"
+        }
+      }
+    },
+    {
+      "name": "07. Employee Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"employee@example.com\",\n  \"password\": \"REPLACE_WITH_EMPLOYEE_PASSWORD\"\n}"
+        }
+      }
+    },
+    {
+      "name": "08. Employee Check-In",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "checkin-demo-001" }
+        ],
+        "url": "{{baseUrl}}/hrms/me/attendance/check-in",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rosterEntryId\": \"{{rosterEntryId}}\",\n  \"latitude\": 23.3441,\n  \"longitude\": 85.3096,\n  \"accuracyMeters\": 15,\n  \"capturedAt\": \"2026-12-29T03:30:00.000Z\"\n}"
+        }
+      }
+    },
+    {
+      "name": "09. Start Break",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "break-start-demo-001" }
+        ],
+        "url": "{{baseUrl}}/hrms/me/breaks/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"breakTypeId\": \"{{breakTypeId}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10. End Break",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "break-end-demo-001" }
+        ],
+        "url": "{{baseUrl}}/hrms/me/breaks/end",
+        "body": { "mode": "raw", "raw": "{}" }
+      }
+    },
+    {
+      "name": "11. Employee Check-Out",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "checkout-demo-001" }
+        ],
+        "url": "{{baseUrl}}/hrms/me/attendance/check-out",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"latitude\": 23.3441,\n  \"longitude\": 85.3096,\n  \"accuracyMeters\": 15,\n  \"capturedAt\": \"2026-12-29T12:30:00.000Z\"\n}"
+        }
+      }
+    },
+    {
+      "name": "12. View Attendance",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }],
+        "url": "{{baseUrl}}/hrms/attendance/{{attendanceId}}"
+      }
+    },
+    {
+      "name": "13. View Attendance Dashboard",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/hrms/attendance/dashboard?date=2026-12-29"
+      }
+    },
+    {
+      "name": "14. Export Attendance (XLSX)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/hrms/attendance/export?format=xlsx&startDate=2026-12-01&endDate=2026-12-31&branchId={{branchId}}"
+      }
+    }
+  ]
+}

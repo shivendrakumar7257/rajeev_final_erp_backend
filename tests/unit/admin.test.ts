@@ -301,8 +301,13 @@ describe('Phase 4 Admin Management & Security Unit Tests', () => {
         SMTP_PASS: 'smtp-pass-value',
         EMAIL_FROM_ADDRESS: 'noreply@erp.example.com',
         ERP_LOGIN_URL: 'https://erp.example.com/login',
+        ID_CARD_VERIFICATION_BASE_URL: 'https://api.example.com/api/v1/public/employee-cards/verify',
         AADHAAR_HMAC_SECRET: 'prod_aadhaar_hmac_unique_secret_beta_5647382910_abc',
         IDENTITY_DOCUMENT_ENCRYPTION_KEY: 'prod_identity_enc_unique_secret_gamma_1029384756_def',
+        BANK_ACCOUNT_ENCRYPTION_KEY: 'prod_bank_enc_unique_secret_delta_2468135790_ghi',
+        BANK_ACCOUNT_HMAC_SECRET: 'prod_bank_hmac_unique_secret_epsilon_1357924680_jkl',
+        STATUTORY_IDENTIFIER_ENCRYPTION_KEY: 'prod_stat_enc_unique_secret_zeta_9753186420_mno',
+        STATUTORY_IDENTIFIER_HMAC_SECRET: 'prod_stat_hmac_unique_secret_eta_8642097531_pqr',
       };
 
       expect(() => loadEnv(baseProdEnv)).not.toThrow();

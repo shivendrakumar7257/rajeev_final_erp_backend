@@ -1,0 +1,20 @@
+order,command,phase,classification,recommended_frequency,ist_time,utc_time,mutates_data,auto_approves_money
+1,npm run hrms:process-document-reminders,Phase 8,AUTOMATIC_SCHEDULE,Daily,09:00 IST,03:30 UTC,true,false
+2,npm run hrms:finalize-attendance,Phase 9,AUTOMATIC_SCHEDULE,Daily,02:00 IST,20:30 UTC,true,false
+3,npm run hrms:process-leave-accruals,Phase 10,AUTOMATIC_SCHEDULE,Monthly,01:00 IST,19:30 UTC,true,false
+4,npm run hrms:expire-leave-credits,Phase 10,AUTOMATIC_SCHEDULE,Daily,00:30 IST,19:00 UTC,true,false
+5,npm run hrms:process-leave-year-close,Phase 10,PERIOD_END_CONTROLLED,Annual manual,Manual,Manual,true,false
+6,npm run hrms:process-overtime,Phase 10,AUTOMATIC_SCHEDULE,Daily,03:00 IST,21:30 UTC,true,false
+7,npm run hrms:process-approval-reminders,Phase 10,AUTOMATIC_SCHEDULE,Hourly,:15,":15 UTC",true,false
+8,npm run hrms:reconcile-attendance,Phase 10,AUTOMATIC_SCHEDULE,Daily,04:00 IST,22:30 UTC,true,false
+9,npm run hrms:validate-payroll,Phase 11,MANUAL_AUTHORIZED,Pre-payroll,Manual,Manual,false,false
+10,npm run hrms:process-payroll-jobs,Phase 11,AUTOMATIC_SCHEDULE,Every 15m,Continuous,*/15 * * * *,true,false
+11,npm run hrms:generate-payslips,Phase 11,EVENT_DRIVEN,Post-lock,Manual,Manual,true,false
+12,npm run hrms:process-payroll-notifications,Phase 11,AUTOMATIC_SCHEDULE,Every 30m,Continuous,*/30 * * * *,true,false
+13,npm run hrms:reconcile-payroll-payments,Phase 11,AUTOMATIC_SCHEDULE,Daily,10:30 IST,05:00 UTC,true,false
+14,npm run hrms:prepare-loan-recoveries,Phase 12,PERIOD_END_CONTROLLED,Monthly,Manual,Manual,true,false
+15,npm run hrms:prepare-reimbursements,Phase 12,PERIOD_END_CONTROLLED,Monthly,Manual,Manual,true,false
+16,npm run hrms:process-bonus-eligibility,Phase 12,MANUAL_AUTHORIZED,Cycle-based,Manual,Manual,false,false
+17,npm run hrms:prepare-statutory-inputs,Phase 12,PERIOD_END_CONTROLLED,Monthly,Manual,Manual,true,false
+18,npm run hrms:process-compliance-reminders,Phase 12,AUTOMATIC_SCHEDULE,Daily,09:30 IST,04:00 UTC,true,false
+19,npm run hrms:reconcile-financial-inputs,Phase 12,AUTOMATIC_SCHEDULE,Daily,06:00 IST,00:30 UTC,false,false

@@ -1,0 +1,170 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 5 Admin Branch & Module Permissions",
+    "description": "Phase 5 API collection for Super Admin dynamic branch and ERP module permission assignment, revocation, and authenticated user effective access lookup (my-access). Never commit real credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "superAdminToken", "value": "", "type": "string" },
+    { "key": "adminAccessToken", "value": "", "type": "string" },
+    { "key": "adminId", "value": "", "type": "string" },
+    { "key": "branchId1", "value": "", "type": "string" },
+    { "key": "branchId2", "value": "", "type": "string" },
+    { "key": "moduleId1", "value": "", "type": "string" },
+    { "key": "moduleId2", "value": "", "type": "string" },
+    { "key": "accessVersion", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Admin Access Management",
+      "item": [
+        {
+          "name": "Get Admin Access",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{superAdminToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access"]
+            }
+          }
+        },
+        {
+          "name": "Assign Multiple Branches & Modules",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{superAdminToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": {{accessVersion}},\n  \"branches\": [\n    {\n      \"branchId\": \"{{branchId1}}\",\n      \"modules\": [\n        { \"moduleId\": \"{{moduleId1}}\", \"canRead\": true, \"canWrite\": true },\n        { \"moduleId\": \"{{moduleId2}}\", \"canRead\": true, \"canWrite\": false }\n      ]\n    },\n    {\n      \"branchId\": \"{{branchId2}}\",\n      \"modules\": [\n        { \"moduleId\": \"{{moduleId1}}\", \"canRead\": true, \"canWrite\": false }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access"]
+            }
+          }
+        },
+        {
+          "name": "Invalid Write Without Read (Expect 422)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{superAdminToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": [\n    {\n      \"branchId\": \"{{branchId1}}\",\n      \"modules\": [\n        { \"moduleId\": \"{{moduleId1}}\", \"canRead\": false, \"canWrite\": true }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access"]
+            }
+          }
+        },
+        {
+          "name": "Revoke All Access (Empty Array)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{superAdminToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access"]
+            }
+          }
+        },
+        {
+          "name": "Revoke Branch Access",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{superAdminToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access/branches/{{branchId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access", "branches", "{{branchId2}}"]
+            }
+          }
+        },
+        {
+          "name": "Revoke Individual Module Access",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{superAdminToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access/branches/{{branchId1}}/modules/{{moduleId2}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access", "branches", "{{branchId1}}", "modules", "{{moduleId2}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "My Access",
+      "item": [
+        {
+          "name": "Get My Access (Admin / Super Admin)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/my-access",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "my-access"]
+            }
+          }
+        },
+        {
+          "name": "Admin Self-Escalation Attempt (Expect 403)",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branches\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/access",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "access"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

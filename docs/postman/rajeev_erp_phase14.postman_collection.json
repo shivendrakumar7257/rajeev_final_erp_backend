@@ -1,0 +1,61 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Phase 14 Employee Administration",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "assetId", "value": "" },
+    { "key": "trainingId", "value": "" },
+    { "key": "announcementId", "value": "" },
+    { "key": "grievanceId", "value": "" },
+    { "key": "caseId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Assets",
+      "item": [
+        { "name": "Create Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/asset-categories" } },
+        { "name": "List Categories", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/asset-categories" } },
+        { "name": "Create Asset", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/assets" } },
+        { "name": "List Assets", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/assets" } },
+        { "name": "Assign Asset", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/assets/{{assetId}}/assign" } },
+        { "name": "Return Asset", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/assets/{{assetId}}/return" } },
+        { "name": "Export Assets XLSX", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/assets/export" } },
+        { "name": "My Assets", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/assets" } }
+      ]
+    },
+    {
+      "name": "Training",
+      "item": [
+        { "name": "Create Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/training-categories" } },
+        { "name": "Create Training", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/trainings" } },
+        { "name": "Enroll", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/trainings/{{trainingId}}/enroll" } },
+        { "name": "Results", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/trainings/{{trainingId}}/results" } },
+        { "name": "Certificates", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/trainings/{{trainingId}}/certificates" } },
+        { "name": "Calendar", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/trainings/calendar" } }
+      ]
+    },
+    {
+      "name": "Announcements",
+      "item": [
+        { "name": "Create Announcement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/announcements" } },
+        { "name": "Submit Announcement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/announcements/{{announcementId}}/submit" } },
+        { "name": "Approve Announcement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/announcements/{{announcementId}}/approve" } },
+        { "name": "Publish Announcement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/announcements/{{announcementId}}/publish" } },
+        { "name": "My Announcements", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/announcements" } }
+      ]
+    },
+    {
+      "name": "Grievances & Disciplinary",
+      "item": [
+        { "name": "Submit Grievance", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/grievances" } },
+        { "name": "List Grievances (HR)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/grievances" } },
+        { "name": "Assign Officer", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/grievances/{{grievanceId}}/assign" } },
+        { "name": "Create Disciplinary Case", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/disciplinary-cases" } },
+        { "name": "Issue Notice", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/disciplinary-cases/{{caseId}}/notices" } }
+      ]
+    }
+  ]
+}

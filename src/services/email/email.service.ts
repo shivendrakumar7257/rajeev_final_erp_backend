@@ -7,6 +7,18 @@ import {
   type AdminWelcomeEmailData,
   type PasswordChangedEmailData,
 } from './templates/admin-onboarding.template.js';
+import {
+  buildEmployeeWelcomeEmail,
+  type EmployeeWelcomeEmailData,
+} from './templates/employee-onboarding.template.js';
+import {
+  buildDocumentExpiryReminderEmail,
+  buildLetterIssuedEmail,
+  buildOnboardingStartedEmail,
+  type DocumentExpiryReminderEmailData,
+  type LetterIssuedEmailData,
+  type OnboardingStartedEmailData,
+} from './templates/hrms-phase8.template.js';
 
 export interface EmailSubmissionResult {
   accepted: boolean;
@@ -178,6 +190,33 @@ export class EmailService {
     });
   }
 
+  public async sendEmployeeWelcomeEmail(
+    data: Omit<EmployeeWelcomeEmailData, 'loginUrl' | 'validityHours'> & {
+      loginUrl?: string;
+      validityHours?: number;
+    },
+  ): Promise<EmailSubmissionResult> {
+    const template = buildEmployeeWelcomeEmail({
+      fullName: data.fullName,
+      employeeCode: data.employeeCode,
+      designation: data.designation,
+      joiningDate: data.joiningDate,
+      branches: data.branches,
+      modules: data.modules,
+      email: data.email,
+      temporaryPassword: data.temporaryPassword,
+      loginUrl: data.loginUrl ?? env.ERP_LOGIN_URL,
+      validityHours: data.validityHours ?? env.ADMIN_TEMP_PASSWORD_EXPIRY_HOURS,
+    });
+
+    return this.sendEmail({
+      to: data.email,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  }
+
   public async sendPasswordChangedEmail(
     data: Omit<PasswordChangedEmailData, 'loginUrl'> & { loginUrl?: string },
   ): Promise<EmailSubmissionResult> {
@@ -190,6 +229,54 @@ export class EmailService {
 
     return this.sendEmail({
       to: data.email,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  }
+
+  public async sendDocumentExpiryReminderEmail(
+    to: string,
+    data: Omit<DocumentExpiryReminderEmailData, 'loginUrl'> & { loginUrl?: string },
+  ): Promise<EmailSubmissionResult> {
+    const template = buildDocumentExpiryReminderEmail({
+      ...data,
+      loginUrl: data.loginUrl ?? env.ERP_LOGIN_URL,
+    });
+    return this.sendEmail({
+      to,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  }
+
+  public async sendOnboardingStartedEmail(
+    to: string,
+    data: Omit<OnboardingStartedEmailData, 'loginUrl'> & { loginUrl?: string },
+  ): Promise<EmailSubmissionResult> {
+    const template = buildOnboardingStartedEmail({
+      ...data,
+      loginUrl: data.loginUrl ?? env.ERP_LOGIN_URL,
+    });
+    return this.sendEmail({
+      to,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  }
+
+  public async sendLetterIssuedEmail(
+    to: string,
+    data: Omit<LetterIssuedEmailData, 'loginUrl'> & { loginUrl?: string },
+  ): Promise<EmailSubmissionResult> {
+    const template = buildLetterIssuedEmail({
+      ...data,
+      loginUrl: data.loginUrl ?? env.ERP_LOGIN_URL,
+    });
+    return this.sendEmail({
+      to,
       subject: template.subject,
       text: template.text,
       html: template.html,

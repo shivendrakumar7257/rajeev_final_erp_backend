@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP - Phase 6 Centralized Employee Management",
+    "description": "Phase 6 API collection covering employee creation (multipart/form-data with assignments JSON), module head & employee assignments, scoped directory listing, onboarding resend, temporary login, first password change, and document access restrictions. Never populate real Aadhaar numbers or production credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "employeeId", "value": "", "type": "string" },
+    { "key": "assignmentId", "value": "", "type": "string" },
+    { "key": "documentId", "value": "", "type": "string" },
+    { "key": "branchId1", "value": "", "type": "string" },
+    { "key": "branchId2", "value": "", "type": "string" },
+    { "key": "moduleId1", "value": "", "type": "string" },
+    { "key": "moduleId2", "value": "", "type": "string" },
+    { "key": "passwordChangeToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Employee Management",
+      "item": [
+        {
+          "name": "Create Module Head Employee (Multiple Modules)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "fullName", "value": "Sample Module Head", "type": "text" },
+                { "key": "email", "value": "sample.head@example.com", "type": "text" },
+                { "key": "mobile", "value": "+919000000011", "type": "text" },
+                { "key": "gender", "value": "MALE", "type": "text" },
+                { "key": "dateOfBirth", "value": "1990-05-15", "type": "text" },
+                { "key": "aadhaarNumber", "value": "REPLACE_WITH_SYNTHETIC_12_DIGIT_TEST_NUMBER", "type": "text" },
+                { "key": "address", "value": "123 Healthcare Avenue, Ranchi, Jharkhand 834001", "type": "text" },
+                { "key": "designation", "value": "Department Lead", "type": "text" },
+                { "key": "joiningDate", "value": "2026-12-29", "type": "text" },
+                {
+                  "key": "assignments",
+                  "value": "[{\"branchId\":\"{{branchId1}}\",\"moduleId\":\"{{moduleId1}}\",\"assignmentRole\":\"HEAD\",\"canRead\":true,\"canWrite\":true},{\"branchId\":\"{{branchId1}}\",\"moduleId\":\"{{moduleId2}}\",\"assignmentRole\":\"EMPLOYEE\",\"canRead\":true,\"canWrite\":false}]",
+                  "type": "text",
+                  "description": "JSON array of branch/module assignments"
+                },
+                { "key": "profilePhoto", "type": "file", "src": [] },
+                { "key": "aadhaarDocuments", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees"]
+            }
+          }
+        },
+        {
+          "name": "Create Normal Employee",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "fullName", "value": "Sample Staff Member", "type": "text" },
+                { "key": "email", "value": "sample.staff@example.com", "type": "text" },
+                { "key": "mobile", "value": "+919000000012", "type": "text" },
+                { "key": "gender", "value": "FEMALE", "type": "text" },
+                { "key": "dateOfBirth", "value": "1995-08-20", "type": "text" },
+                { "key": "aadhaarNumber", "value": "REPLACE_WITH_SYNTHETIC_12_DIGIT_TEST_NUMBER", "type": "text" },
+                { "key": "address", "value": "456 Clinic Road, Ranchi, Jharkhand 834001", "type": "text" },
+                { "key": "designation", "value": "Executive", "type": "text" },
+                { "key": "joiningDate", "value": "2026-12-29", "type": "text" },
+                {
+                  "key": "assignments",
+                  "value": "[{\"branchId\":\"{{branchId1}}\",\"moduleId\":\"{{moduleId1}}\",\"assignmentRole\":\"EMPLOYEE\",\"canRead\":true,\"canWrite\":false}]",
+                  "type": "text"
+                },
+                { "key": "profilePhoto", "type": "file", "src": [] },
+                { "key": "aadhaarDocuments", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees"]
+            }
+          }
+        },
+        {
+          "name": "List Employee Directory",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Branch/Module Employees",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/branches/{{branchId1}}/modules/{{moduleId1}}/employees",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "branches", "{{branchId1}}", "modules", "{{moduleId1}}", "employees"]
+            }
+          }
+        },
+        {
+          "name": "Get Employee Details",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "{{employeeId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get My Employee Profile",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "me"]
+            }
+          }
+        },
+        {
+          "name": "Get Assignment Options",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/assignment-options",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "assignment-options"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee Assignments",
+      "item": [
+        {
+          "name": "Add Assignment",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{branchId2}}\",\n  \"moduleId\": \"{{moduleId1}}\",\n  \"assignmentRole\": \"EMPLOYEE\",\n  \"canRead\": true,\n  \"canWrite\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/assignments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "{{employeeId}}", "assignments"]
+            }
+          }
+        },
+        {
+          "name": "Update Assignment Role/Permissions",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignmentRole\": \"HEAD\",\n  \"canRead\": true,\n  \"canWrite\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/assignments/{{assignmentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "{{employeeId}}", "assignments", "{{assignmentId}}"]
+            }
+          }
+        },
+        {
+          "name": "Revoke Assignment",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/assignments/{{assignmentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "{{employeeId}}", "assignments", "{{assignmentId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employee Onboarding",
+      "item": [
+        {
+          "name": "Resend Employee Invitation",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/employees/{{employeeId}}/resend-invitation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "employees", "{{employeeId}}", "resend-invitation"]
+            }
+          }
+        },
+        {
+          "name": "Employee Temporary Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"sample.staff@example.com\",\n  \"password\": \"REPLACE_WITH_TEMP_PASSWORD_FROM_EMAIL\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "First Login Password Change",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{passwordChangeToken}}", "type": "string" }]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"REPLACE_WITH_STRONG_NEW_PASSWORD\",\n  \"confirmPassword\": \"REPLACE_WITH_STRONG_NEW_PASSWORD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/first-login/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "first-login", "change-password"]
+            }
+          }
+        },
+        {
+          "name": "Employee Normal Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"sample.staff@example.com\",\n  \"password\": \"REPLACE_WITH_STRONG_NEW_PASSWORD\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

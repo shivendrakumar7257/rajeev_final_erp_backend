@@ -207,6 +207,107 @@ const envSchema = z
 
     ADMIN_PHOTO_MAX_SIZE_MB: z.coerce.number().int().min(1).max(20).default(5),
     ADMIN_DOCUMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(20).default(10),
+
+    // Phase 8 — Employee Profiles, Documents, ID Cards & HR Onboarding
+    HRMS_DOCUMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    HRMS_DOCUMENT_REMINDER_DAYS: z
+      .string()
+      .trim()
+      .default('30,15,7,1,0')
+      .refine((v) => {
+        const parts = v.split(',').map((p) => p.trim()).filter(Boolean);
+        return parts.length > 0 && parts.every((p) => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 365);
+      }, 'HRMS_DOCUMENT_REMINDER_DAYS must be a comma-separated list of integers between 0 and 365'),
+    ID_CARD_PUBLIC_VERIFICATION_ENABLED: booleanSchema.default(false),
+    ID_CARD_VERIFICATION_BASE_URL: z
+      .string()
+      .trim()
+      .default('http://localhost:5000/api/v1/public/employee-cards/verify'),
+    ID_CARD_BULK_MAX_EMPLOYEES: z.coerce.number().int().min(1).max(500).default(100),
+    HRMS_REMINDER_TIMEZONE: z
+      .string()
+      .trim()
+      .default('Asia/Kolkata')
+      .refine((tz) => {
+        try {
+          Intl.DateTimeFormat(undefined, { timeZone: tz });
+          return true;
+        } catch {
+          return false;
+        }
+      }, 'HRMS_REMINDER_TIMEZONE must be a valid IANA timezone'),
+
+    // Phase 9 — Shift Management, Duty Roster, Attendance & Break Management
+    ATTENDANCE_SELFIE_MAX_SIZE_MB: z.coerce.number().int().min(1).max(20).default(5),
+    ATTENDANCE_LOCATION_MAX_AGE_SECONDS: z.coerce.number().int().min(10).max(3600).default(120),
+    ATTENDANCE_FINALIZATION_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    ATTENDANCE_EXPORT_MAX_DAYS: z.coerce.number().int().min(1).max(366).default(93),
+    ATTENDANCE_IDEMPOTENCY_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    ATTENDANCE_EVIDENCE_RETENTION_DAYS: z
+      .union([z.string(), z.number(), z.undefined()])
+      .optional()
+      .transform((v, ctx) => {
+        if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '')) {
+          return null;
+        }
+        const n = typeof v === 'number' ? v : Number(v.trim());
+        if (!Number.isInteger(n) || n < 1 || n > 3650) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'ATTENDANCE_EVIDENCE_RETENTION_DAYS must be an integer between 1 and 3650',
+          });
+          return z.NEVER;
+        }
+        return n;
+      }),
+
+    // Phase 10 — Regularization, Overtime, Leave & Holiday Management
+    HRMS_LEAVE_ATTACHMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    HRMS_REGULARIZATION_ATTACHMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    HRMS_LEAVE_IMPORT_MAX_ROWS: z.coerce.number().int().min(1).max(10000).default(1000),
+    HRMS_HOLIDAY_IMPORT_MAX_ROWS: z.coerce.number().int().min(1).max(10000).default(1000),
+    HRMS_LEAVE_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    HRMS_APPROVAL_REMINDER_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    HRMS_PHASE10_EXPORT_MAX_DAYS: z.coerce.number().int().min(1).max(366).default(366),
+    HRMS_RECONCILIATION_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+
+    // Phase 11 — Salary Structure, Bank Details, Payroll Processing & Payslips
+    PAYROLL_DEFAULT_CURRENCY: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, 'PAYROLL_DEFAULT_CURRENCY must be a 3-letter ISO currency code')
+      .default('INR'),
+    PAYROLL_CALCULATION_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    PAYROLL_EXPORT_MAX_EMPLOYEES: z.coerce.number().int().min(1).max(10000).default(1000),
+    PAYROLL_BANK_PROOF_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    PAYROLL_PAYMENT_IMPORT_MAX_ROWS: z.coerce.number().int().min(1).max(10000).default(1000),
+    PAYROLL_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    PAYROLL_EXPORT_EXPIRY_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
+    PAYSLIP_BULK_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(50),
+    PAYSLIP_NOTIFICATION_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    BANK_ACCOUNT_ENCRYPTION_KEY: z.string().optional().default(''),
+    BANK_ACCOUNT_HMAC_SECRET: z.string().optional().default(''),
+    BANK_ACCOUNT_KEY_VERSION: z.coerce.number().int().min(1).max(1000).default(1),
+
+    // Phase 12 — Loans, Expenses, Bonus/Incentives & Statutory Compliance
+    HRMS_LOAN_ATTACHMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    HRMS_EXPENSE_ATTACHMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    HRMS_EXPENSE_MAX_ATTACHMENTS: z.coerce.number().int().min(1).max(50).default(10),
+    HRMS_TAX_PROOF_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    HRMS_FINANCIAL_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    HRMS_FINANCIAL_EXPORT_MAX_ROWS: z.coerce.number().int().min(1).max(100000).default(10000),
+    HRMS_COMPLIANCE_REMINDER_DAYS: z
+      .string()
+      .trim()
+      .default('30,15,7,3,1,0')
+      .refine((v) => {
+        const parts = v.split(',').map((p) => p.trim()).filter(Boolean);
+        return parts.length > 0 && parts.every((p) => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 365);
+      }, 'HRMS_COMPLIANCE_REMINDER_DAYS must be a comma-separated list of integers between 0 and 365'),
+    STATUTORY_IDENTIFIER_ENCRYPTION_KEY: z.string().optional().default(''),
+    STATUTORY_IDENTIFIER_HMAC_SECRET: z.string().optional().default(''),
+    STATUTORY_IDENTIFIER_KEY_VERSION: z.coerce.number().int().min(1).max(1000).default(1),
   })
   .superRefine((data, ctx) => {
     const origins = data.CORS_ORIGINS.split(',')
@@ -353,6 +454,38 @@ const envSchema = z
       });
     }
 
+    // Validate ID_CARD_VERIFICATION_BASE_URL
+    try {
+      const verifyUrl = new URL(data.ID_CARD_VERIFICATION_BASE_URL);
+      if (verifyUrl.protocol !== 'http:' && verifyUrl.protocol !== 'https:') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ID_CARD_VERIFICATION_BASE_URL'],
+          message: 'ID_CARD_VERIFICATION_BASE_URL must use http:// or https:// protocol.',
+        });
+      }
+      if (verifyUrl.username || verifyUrl.password) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ID_CARD_VERIFICATION_BASE_URL'],
+          message: 'ID_CARD_VERIFICATION_BASE_URL must not contain embedded credentials.',
+        });
+      }
+      if (data.NODE_ENV === 'production' && verifyUrl.protocol !== 'https:') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ID_CARD_VERIFICATION_BASE_URL'],
+          message: 'ID_CARD_VERIFICATION_BASE_URL must use https:// in production.',
+        });
+      }
+    } catch {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ID_CARD_VERIFICATION_BASE_URL'],
+        message: 'ID_CARD_VERIFICATION_BASE_URL must be a valid absolute URL.',
+      });
+    }
+
     if (data.EMAIL_FROM_ADDRESS && !z.email().safeParse(data.EMAIL_FROM_ADDRESS).success) {
       ctx.addIssue({
         code: 'custom',
@@ -421,6 +554,168 @@ const envSchema = z
       });
     }
 
+    // Validate dedicated Phase 11 bank account cryptographic secrets
+    if (data.BANK_ACCOUNT_ENCRYPTION_KEY) {
+      if (isWeakSecret(data.BANK_ACCOUNT_ENCRYPTION_KEY)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_ENCRYPTION_KEY'],
+          message:
+            'BANK_ACCOUNT_ENCRYPTION_KEY must be at least 32 strong characters. Generate with: npm run generate:secret',
+        });
+      }
+      if (data.BANK_ACCOUNT_ENCRYPTION_KEY === data.JWT_ACCESS_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_ENCRYPTION_KEY'],
+          message: 'BANK_ACCOUNT_ENCRYPTION_KEY must be separate from JWT_ACCESS_SECRET.',
+        });
+      }
+      if (
+        data.AADHAAR_HMAC_SECRET &&
+        data.BANK_ACCOUNT_ENCRYPTION_KEY === data.AADHAAR_HMAC_SECRET
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_ENCRYPTION_KEY'],
+          message: 'BANK_ACCOUNT_ENCRYPTION_KEY must be separate from AADHAAR_HMAC_SECRET.',
+        });
+      }
+      if (
+        data.IDENTITY_DOCUMENT_ENCRYPTION_KEY &&
+        data.BANK_ACCOUNT_ENCRYPTION_KEY === data.IDENTITY_DOCUMENT_ENCRYPTION_KEY
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_ENCRYPTION_KEY'],
+          message:
+            'BANK_ACCOUNT_ENCRYPTION_KEY must be separate from IDENTITY_DOCUMENT_ENCRYPTION_KEY.',
+        });
+      }
+    } else if (data.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BANK_ACCOUNT_ENCRYPTION_KEY'],
+        message: 'BANK_ACCOUNT_ENCRYPTION_KEY is required in production.',
+      });
+    }
+
+    if (data.BANK_ACCOUNT_HMAC_SECRET) {
+      if (isWeakSecret(data.BANK_ACCOUNT_HMAC_SECRET)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_HMAC_SECRET'],
+          message:
+            'BANK_ACCOUNT_HMAC_SECRET must be at least 32 strong characters. Generate with: npm run generate:secret',
+        });
+      }
+      if (data.BANK_ACCOUNT_HMAC_SECRET === data.JWT_ACCESS_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_HMAC_SECRET'],
+          message: 'BANK_ACCOUNT_HMAC_SECRET must be separate from JWT_ACCESS_SECRET.',
+        });
+      }
+      if (data.AADHAAR_HMAC_SECRET && data.BANK_ACCOUNT_HMAC_SECRET === data.AADHAAR_HMAC_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_HMAC_SECRET'],
+          message: 'BANK_ACCOUNT_HMAC_SECRET must be separate from AADHAAR_HMAC_SECRET.',
+        });
+      }
+      if (
+        data.IDENTITY_DOCUMENT_ENCRYPTION_KEY &&
+        data.BANK_ACCOUNT_HMAC_SECRET === data.IDENTITY_DOCUMENT_ENCRYPTION_KEY
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_HMAC_SECRET'],
+          message:
+            'BANK_ACCOUNT_HMAC_SECRET must be separate from IDENTITY_DOCUMENT_ENCRYPTION_KEY.',
+        });
+      }
+      if (
+        data.BANK_ACCOUNT_ENCRYPTION_KEY &&
+        data.BANK_ACCOUNT_HMAC_SECRET === data.BANK_ACCOUNT_ENCRYPTION_KEY
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['BANK_ACCOUNT_HMAC_SECRET'],
+          message:
+            'BANK_ACCOUNT_HMAC_SECRET must be separate from BANK_ACCOUNT_ENCRYPTION_KEY.',
+        });
+      }
+    } else if (data.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BANK_ACCOUNT_HMAC_SECRET'],
+        message: 'BANK_ACCOUNT_HMAC_SECRET is required in production.',
+      });
+    }
+
+    // Validate dedicated Phase 12 statutory identifier cryptographic secrets
+    const existingSecrets = [
+      data.JWT_ACCESS_SECRET,
+      data.AADHAAR_HMAC_SECRET,
+      data.IDENTITY_DOCUMENT_ENCRYPTION_KEY,
+      data.BANK_ACCOUNT_ENCRYPTION_KEY,
+      data.BANK_ACCOUNT_HMAC_SECRET,
+    ].filter(Boolean);
+
+    if (data.STATUTORY_IDENTIFIER_ENCRYPTION_KEY) {
+      if (isWeakSecret(data.STATUTORY_IDENTIFIER_ENCRYPTION_KEY)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['STATUTORY_IDENTIFIER_ENCRYPTION_KEY'],
+          message:
+            'STATUTORY_IDENTIFIER_ENCRYPTION_KEY must be at least 32 strong characters. Generate with: npm run generate:secret',
+        });
+      }
+      if (existingSecrets.includes(data.STATUTORY_IDENTIFIER_ENCRYPTION_KEY)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['STATUTORY_IDENTIFIER_ENCRYPTION_KEY'],
+          message:
+            'STATUTORY_IDENTIFIER_ENCRYPTION_KEY must be separate from JWT, Aadhaar, identity document, and bank secrets.',
+        });
+      }
+    } else if (data.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STATUTORY_IDENTIFIER_ENCRYPTION_KEY'],
+        message: 'STATUTORY_IDENTIFIER_ENCRYPTION_KEY is required in production.',
+      });
+    }
+
+    if (data.STATUTORY_IDENTIFIER_HMAC_SECRET) {
+      if (isWeakSecret(data.STATUTORY_IDENTIFIER_HMAC_SECRET)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['STATUTORY_IDENTIFIER_HMAC_SECRET'],
+          message:
+            'STATUTORY_IDENTIFIER_HMAC_SECRET must be at least 32 strong characters. Generate with: npm run generate:secret',
+        });
+      }
+      if (
+        existingSecrets.includes(data.STATUTORY_IDENTIFIER_HMAC_SECRET) ||
+        (data.STATUTORY_IDENTIFIER_ENCRYPTION_KEY &&
+          data.STATUTORY_IDENTIFIER_HMAC_SECRET === data.STATUTORY_IDENTIFIER_ENCRYPTION_KEY)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['STATUTORY_IDENTIFIER_HMAC_SECRET'],
+          message:
+            'STATUTORY_IDENTIFIER_HMAC_SECRET must be separate from all other cryptographic secrets.',
+        });
+      }
+    } else if (data.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STATUTORY_IDENTIFIER_HMAC_SECRET'],
+        message: 'STATUTORY_IDENTIFIER_HMAC_SECRET is required in production.',
+      });
+    }
+
     if (data.NODE_ENV === 'production') {
       if (!data.SMTP_HOST) {
         ctx.addIssue({
@@ -465,6 +760,16 @@ export type EnvConfig = Omit<z.infer<typeof envSchema>, 'CORS_ORIGINS'> & {
   ADMIN_INVITATION_COOLDOWN_MS: number;
   ADMIN_PHOTO_MAX_SIZE_BYTES: number;
   ADMIN_DOCUMENT_MAX_SIZE_BYTES: number;
+  HRMS_DOCUMENT_MAX_SIZE_BYTES: number;
+  HRMS_DOCUMENT_REMINDER_DAYS_LIST: number[];
+  ATTENDANCE_SELFIE_MAX_SIZE_BYTES: number;
+  HRMS_LEAVE_ATTACHMENT_MAX_SIZE_BYTES: number;
+  HRMS_REGULARIZATION_ATTACHMENT_MAX_SIZE_BYTES: number;
+  PAYROLL_BANK_PROOF_MAX_SIZE_BYTES: number;
+  HRMS_LOAN_ATTACHMENT_MAX_SIZE_BYTES: number;
+  HRMS_EXPENSE_ATTACHMENT_MAX_SIZE_BYTES: number;
+  HRMS_TAX_PROOF_MAX_SIZE_BYTES: number;
+  HRMS_COMPLIANCE_REMINDER_DAYS_LIST: number[];
   IS_PRODUCTION: boolean;
   IS_TEST: boolean;
   IS_DEVELOPMENT: boolean;
@@ -496,6 +801,29 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): EnvConfig {
     ADMIN_INVITATION_COOLDOWN_MS: parsed.ADMIN_INVITATION_COOLDOWN_SECONDS * 1000,
     ADMIN_PHOTO_MAX_SIZE_BYTES: parsed.ADMIN_PHOTO_MAX_SIZE_MB * 1024 * 1024,
     ADMIN_DOCUMENT_MAX_SIZE_BYTES: parsed.ADMIN_DOCUMENT_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_DOCUMENT_MAX_SIZE_BYTES: parsed.HRMS_DOCUMENT_MAX_SIZE_MB * 1024 * 1024,
+    ATTENDANCE_SELFIE_MAX_SIZE_BYTES: parsed.ATTENDANCE_SELFIE_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_LEAVE_ATTACHMENT_MAX_SIZE_BYTES: parsed.HRMS_LEAVE_ATTACHMENT_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_REGULARIZATION_ATTACHMENT_MAX_SIZE_BYTES:
+      parsed.HRMS_REGULARIZATION_ATTACHMENT_MAX_SIZE_MB * 1024 * 1024,
+    PAYROLL_BANK_PROOF_MAX_SIZE_BYTES: parsed.PAYROLL_BANK_PROOF_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_LOAN_ATTACHMENT_MAX_SIZE_BYTES: parsed.HRMS_LOAN_ATTACHMENT_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_EXPENSE_ATTACHMENT_MAX_SIZE_BYTES: parsed.HRMS_EXPENSE_ATTACHMENT_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_TAX_PROOF_MAX_SIZE_BYTES: parsed.HRMS_TAX_PROOF_MAX_SIZE_MB * 1024 * 1024,
+    HRMS_COMPLIANCE_REMINDER_DAYS_LIST: Array.from(
+      new Set(
+        parsed.HRMS_COMPLIANCE_REMINDER_DAYS.split(',')
+          .map((d) => Number.parseInt(d.trim(), 10))
+          .filter((n) => Number.isInteger(n) && n >= 0),
+      ),
+    ).sort((a, b) => b - a),
+    HRMS_DOCUMENT_REMINDER_DAYS_LIST: Array.from(
+      new Set(
+        parsed.HRMS_DOCUMENT_REMINDER_DAYS.split(',')
+          .map((d) => Number.parseInt(d.trim(), 10))
+          .filter((n) => Number.isInteger(n) && n >= 0),
+      ),
+    ).sort((a, b) => b - a),
     IS_PRODUCTION: parsed.NODE_ENV === 'production',
     IS_TEST: parsed.NODE_ENV === 'test',
     IS_DEVELOPMENT: parsed.NODE_ENV === 'development',

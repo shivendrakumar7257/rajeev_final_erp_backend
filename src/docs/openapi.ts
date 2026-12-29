@@ -1,4 +1,25 @@
 import { env } from '../config/env.js';
+import { buildHrmsOpenApiPaths, buildHrmsOpenApiTags } from './hrms-openapi.js';
+import {
+  buildHrmsPhase8OpenApiPaths,
+  buildHrmsPhase8OpenApiTags,
+} from './hrms-phase8-openapi.js';
+import {
+  buildHrmsPhase9OpenApiPaths,
+  buildHrmsPhase9OpenApiTags,
+} from './hrms-phase9-openapi.js';
+import {
+  buildHrmsPhase10OpenApiPaths,
+  buildHrmsPhase10OpenApiTags,
+} from './hrms-phase10-openapi.js';
+import {
+  buildHrmsPhase11OpenApiPaths,
+  buildHrmsPhase11OpenApiTags,
+} from './hrms-phase11-openapi.js';
+import {
+  buildHrmsPhase12OpenApiPaths,
+  buildHrmsPhase12OpenApiTags,
+} from './hrms-phase12-openapi.js';
 
 export function buildOpenApiSpec(): Record<string, unknown> {
   const apiPrefix = env.API_PREFIX;
@@ -69,7 +90,7 @@ export function buildOpenApiSpec(): Record<string, unknown> {
   return {
     openapi: '3.0.3',
     info: {
-      title: `${env.APP_NAME} API (Phase 1, Phase 2, Phase 3 & Phase 4)`,
+      title: `${env.APP_NAME} API (Phases 1–12: Loans, Expenses, Bonus/Incentives & Statutory Compliance)`,
       version: env.APP_VERSION,
       description:
         'Centralized authentication, session management, profile, audit logging, and health foundation for Dr. Rajeev\'s Healthcare ERP.\n\n' +
@@ -118,6 +139,37 @@ export function buildOpenApiSpec(): Record<string, unknown> {
         description:
           'Temporary credential onboarding, restricted first-login password change, and invitation resend workflows',
       },
+      {
+        name: 'Admin Access Management',
+        description:
+          'Super Admin controlled branch and dynamic ERP module permission assignments for Admins',
+      },
+      {
+        name: 'My Access',
+        description:
+          'Authenticated user effective access matrix for dynamic menu and dashboard rendering',
+      },
+      {
+        name: 'Employee Management',
+        description:
+          'Centralized employee creation, scoped directory listing, profile viewing/updating, status control, and protected photo/document streaming',
+      },
+      {
+        name: 'Employee Assignments',
+        description:
+          'Dynamic branch and ERP module assignments with HEAD/EMPLOYEE structural roles and Read/Write permissions',
+      },
+      {
+        name: 'Employee Onboarding',
+        description:
+          'Employee email onboarding invitation resend and shared temporary credential first-login flow',
+      },
+      ...buildHrmsOpenApiTags(),
+      ...buildHrmsPhase8OpenApiTags(),
+      ...buildHrmsPhase9OpenApiTags(),
+      ...buildHrmsPhase10OpenApiTags(),
+      ...buildHrmsPhase11OpenApiTags(),
+      ...buildHrmsPhase12OpenApiTags(),
     ],
     components: {
       securitySchemes: {
@@ -1719,6 +1771,377 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           },
         },
       },
+      [`${apiPrefix}/admins/{id}/access`]: {
+        get: {
+          tags: ['Admin Access Management'],
+          summary: 'Get Admin branch and dynamic module permissions (Super Admin only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': successResponse('Admin access fetched successfully', { type: 'object' }),
+            '401': errorRef('Unauthorized', 'MISSING_ACCESS_TOKEN', 'Authentication token is missing'),
+            '403': errorRef('Super Admin privileges required', 'FORBIDDEN', 'Super Admin privileges required'),
+            '404': errorRef('Admin not found', 'ADMIN_NOT_FOUND', 'Admin not found'),
+          },
+        },
+        put: {
+          tags: ['Admin Access Management'],
+          summary: 'Assign or atomically replace Admin branch and dynamic module permissions (Super Admin only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['branches'],
+                  additionalProperties: false,
+                  properties: {
+                    expectedVersion: { type: 'integer', minimum: 1, description: 'Optional optimistic concurrency version' },
+                    branches: {
+                      type: 'array',
+                      items: {
+                        type: 'object',
+                        required: ['branchId', 'modules'],
+                        additionalProperties: false,
+                        properties: {
+                          branchId: { type: 'string', format: 'uuid' },
+                          modules: {
+                            type: 'array',
+                            minItems: 1,
+                            items: {
+                              type: 'object',
+                              required: ['moduleId', 'canRead', 'canWrite'],
+                              additionalProperties: false,
+                              properties: {
+                                moduleId: { type: 'string', format: 'uuid' },
+                                canRead: { type: 'boolean' },
+                                canWrite: { type: 'boolean', description: 'canWrite requires canRead=true' },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': successResponse('Admin access updated successfully', { type: 'object' }),
+            '401': errorRef('Unauthorized', 'MISSING_ACCESS_TOKEN', 'Authentication token is missing'),
+            '403': errorRef('Super Admin privileges required', 'FORBIDDEN', 'Super Admin privileges required'),
+            '404': errorRef('Admin not found', 'ADMIN_NOT_FOUND', 'Admin not found'),
+            '409': errorRef('Concurrent access update conflict', 'ACCESS_VERSION_CONFLICT', 'Admin access permissions were modified concurrently. Refresh and retry.'),
+            '422': validationErrorResponse,
+          },
+        },
+      },
+      [`${apiPrefix}/admins/{id}/access/branches/{branchId}`]: {
+        delete: {
+          tags: ['Admin Access Management'],
+          summary: 'Revoke all Admin access for a specific branch (Super Admin only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'branchId', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '200': successResponse('Admin branch access revoked successfully', { type: 'object' }),
+            '401': errorRef('Unauthorized', 'MISSING_ACCESS_TOKEN', 'Authentication token is missing'),
+            '403': errorRef('Super Admin privileges required', 'FORBIDDEN', 'Super Admin privileges required'),
+            '404': errorRef('Active branch assignment not found', 'BRANCH_ACCESS_NOT_FOUND', 'Active branch assignment not found for this Admin'),
+          },
+        },
+      },
+      [`${apiPrefix}/admins/{id}/access/branches/{branchId}/modules/{moduleId}`]: {
+        delete: {
+          tags: ['Admin Access Management'],
+          summary: 'Revoke a single module permission for an Admin in a branch (Super Admin only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'branchId', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'moduleId', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '200': successResponse('Admin module access revoked successfully', { type: 'object' }),
+            '401': errorRef('Unauthorized', 'MISSING_ACCESS_TOKEN', 'Authentication token is missing'),
+            '403': errorRef('Super Admin privileges required', 'FORBIDDEN', 'Super Admin privileges required'),
+            '404': errorRef('Module permission not found', 'MODULE_ACCESS_NOT_FOUND', 'Module permission not found for this Admin and branch'),
+          },
+        },
+      },
+      [`${apiPrefix}/auth/my-access`]: {
+        get: {
+          tags: ['My Access'],
+          summary: 'Get effective branch/module access for the authenticated onboarded user',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            '200': successResponse('Effective access fetched successfully', { type: 'object' }),
+            '401': errorRef('Unauthorized', 'MISSING_ACCESS_TOKEN', 'Authentication token is missing'),
+            '403': errorRef('Onboarding incomplete', 'ONBOARDING_REQUIRED', 'Password change required before accessing this resource'),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/me`]: {
+        get: {
+          tags: ['Employee Management'],
+          summary: 'Get authenticated employee self-profile',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            '200': successResponse('Employee profile fetched successfully', { type: 'object' }),
+            '404': errorRef('Employee profile not found', 'EMPLOYEE_NOT_FOUND', 'Employee profile not found for current user'),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/me/assignments`]: {
+        get: {
+          tags: ['Employee Assignments'],
+          summary: 'Get authenticated employee own branch/module assignments',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            '200': successResponse('Employee assignments fetched successfully', { type: 'object' }),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/assignment-options`]: {
+        get: {
+          tags: ['Employee Assignments'],
+          summary: 'Get branches and modules current user is permitted to assign',
+          security: [{ bearerAuth: [] }],
+          responses: {
+            '200': successResponse('Assignment options fetched successfully', { type: 'object' }),
+          },
+        },
+      },
+      [`${apiPrefix}/employees`]: {
+        post: {
+          tags: ['Employee Management'],
+          summary: 'Create employee (Super Admin or Admin with Write permission on every requested assignment)',
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'multipart/form-data': {
+                schema: {
+                  type: 'object',
+                  required: [
+                    'fullName', 'email', 'mobile', 'gender', 'dateOfBirth',
+                    'aadhaarNumber', 'address', 'designation', 'joiningDate',
+                    'assignments', 'profilePhoto', 'aadhaarDocuments',
+                  ],
+                  properties: {
+                    fullName: { type: 'string' },
+                    email: { type: 'string', format: 'email' },
+                    mobile: { type: 'string', example: '+919876543210' },
+                    gender: { type: 'string', enum: ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'] },
+                    dateOfBirth: { type: 'string', format: 'date' },
+                    aadhaarNumber: { type: 'string', description: 'Transient validation & keyed fingerprint only; never stored in plaintext' },
+                    address: { type: 'string' },
+                    designation: { type: 'string' },
+                    joiningDate: { type: 'string', format: 'date' },
+                    assignments: {
+                      type: 'string',
+                      description: 'JSON array of {branchId, moduleId, assignmentRole: HEAD|EMPLOYEE, canRead, canWrite}',
+                    },
+                    secondaryMobile: { type: 'string' },
+                    emergencyContactName: { type: 'string' },
+                    emergencyContactMobile: { type: 'string' },
+                    bloodGroup: { type: 'string' },
+                    employmentType: { type: 'string', enum: ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERN', 'CONSULTANT', 'PROBATION'] },
+                    reportingManagerId: { type: 'string', format: 'uuid' },
+                    profilePhoto: { type: 'string', format: 'binary' },
+                    aadhaarDocuments: {
+                      type: 'array',
+                      minItems: 1,
+                      maxItems: 2,
+                      items: { type: 'string', format: 'binary' },
+                      description: '1 PDF or 1-2 front/back image files',
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '201': successResponse('Employee created successfully', { type: 'object' }),
+            '403': errorRef('Forbidden', 'FORBIDDEN', 'You must have Admin Write permission for every requested branch and module assignment'),
+            '409': errorRef('Identity conflict', 'EMAIL_EXISTS', 'An account with this email address already exists'),
+            '422': validationErrorResponse,
+          },
+        },
+        get: {
+          tags: ['Employee Management'],
+          summary: 'List authorized employee directory with pagination and filters',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+            { in: 'query', name: 'limit', schema: { type: 'integer', default: 20 } },
+            { in: 'query', name: 'search', schema: { type: 'string' } },
+            { in: 'query', name: 'branchId', schema: { type: 'string', format: 'uuid' } },
+            { in: 'query', name: 'moduleId', schema: { type: 'string', format: 'uuid' } },
+            { in: 'query', name: 'assignmentRole', schema: { type: 'string', enum: ['HEAD', 'EMPLOYEE'] } },
+            { in: 'query', name: 'status', schema: { type: 'string', enum: ['all', 'active', 'inactive'] } },
+            { in: 'query', name: 'onboardingStatus', schema: { type: 'string', enum: ['all', 'PENDING', 'COMPLETED'] } },
+            { in: 'query', name: 'sortBy', schema: { type: 'string', enum: ['createdAt', 'updatedAt', 'fullName', 'employeeCode', 'joiningDate', 'isActive'] } },
+            { in: 'query', name: 'sortOrder', schema: { type: 'string', enum: ['asc', 'desc'] } },
+          ],
+          responses: {
+            '200': successResponse('Employees fetched successfully', { type: 'object' }),
+            '403': errorRef('Forbidden', 'FORBIDDEN', 'You do not have permission to view the employee directory'),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}`]: {
+        get: {
+          tags: ['Employee Management'],
+          summary: 'Get employee details with role-based field-level filtering',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': successResponse('Employee fetched successfully', { type: 'object' }),
+            '403': errorRef('Forbidden', 'FORBIDDEN', 'You do not have permission to view this employee'),
+            '404': errorRef('Not found', 'EMPLOYEE_NOT_FOUND', 'Employee not found'),
+          },
+        },
+        patch: {
+          tags: ['Employee Management'],
+          summary: 'Update permitted employee profile fields',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': successResponse('Employee updated successfully', { type: 'object' }),
+            '403': errorRef('Forbidden', 'FORBIDDEN', 'You do not have permission to update this employee'),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}/status`]: {
+        patch: {
+          tags: ['Employee Management'],
+          summary: 'Activate or deactivate employee account globally (Super Admin only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': successResponse('Employee status updated successfully', { type: 'object' }),
+            '403': errorRef('Forbidden', 'FORBIDDEN', 'Only Super Admin can globally activate or deactivate an employee account'),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}/assignments`]: {
+        get: {
+          tags: ['Employee Assignments'],
+          summary: 'Get visible employee assignments',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': successResponse('Employee assignments fetched successfully', { type: 'object' }),
+          },
+        },
+        post: {
+          tags: ['Employee Assignments'],
+          summary: 'Add branch/module assignment within authorized scope',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '201': successResponse('Employee assignment created successfully', { type: 'object' }),
+            '409': errorRef('Duplicate assignment', 'ASSIGNMENT_EXISTS', 'Employee already has an active assignment for this branch and module'),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}/assignments/{assignmentId}`]: {
+        patch: {
+          tags: ['Employee Assignments'],
+          summary: 'Update employee assignment role and Read/Write permissions',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '200': successResponse('Employee assignment updated successfully', { type: 'object' }),
+          },
+        },
+        delete: {
+          tags: ['Employee Assignments'],
+          summary: 'Revoke employee assignment without deleting employee profile',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'assignmentId', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '200': successResponse('Employee assignment revoked successfully', { type: 'object' }),
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}/resend-invitation`]: {
+        post: {
+          tags: ['Employee Onboarding'],
+          summary: 'Resend employee onboarding welcome email with new temporary password',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': successResponse('Employee invitation resent successfully', { type: 'object' }),
+            '409': errorRef('Onboarding already completed', 'ONBOARDING_ALREADY_COMPLETED', 'Invitation resend is only allowed for employees with incomplete onboarding'),
+            '429': rateLimitResponse,
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}/photo`]: {
+        get: {
+          tags: ['Employee Management'],
+          summary: 'Stream authorized employee profile photo',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: {
+            '200': {
+              description: 'WEBP image stream (Cache-Control: private, no-store)',
+              content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+            },
+          },
+        },
+      },
+      [`${apiPrefix}/employees/{id}/documents/{documentId}`]: {
+        get: {
+          tags: ['Employee Management'],
+          summary: 'Stream decrypted employee identity document (Super Admin only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'documentId', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '200': {
+              description: 'Decrypted document stream (Cache-Control: private, no-store)',
+            },
+            '403': errorRef('Restricted', 'FORBIDDEN', 'Identity document access is restricted to Super Admin'),
+          },
+        },
+      },
+      [`${apiPrefix}/branches/{branchId}/modules/{moduleId}/employees`]: {
+        get: {
+          tags: ['Employee Management'],
+          summary: 'List authorized employees belonging to a specific branch and dynamic module',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'branchId', required: true, schema: { type: 'string', format: 'uuid' } },
+            { in: 'path', name: 'moduleId', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '200': successResponse('Employees fetched successfully', { type: 'object' }),
+            '403': errorRef('Forbidden', 'FORBIDDEN', 'You do not have access to view employees in this branch and module'),
+          },
+        },
+      },
+      ...buildHrmsOpenApiPaths(apiPrefix),
+      ...buildHrmsPhase8OpenApiPaths(apiPrefix),
+      ...buildHrmsPhase9OpenApiPaths(apiPrefix),
+      ...buildHrmsPhase10OpenApiPaths(apiPrefix),
+      ...buildHrmsPhase11OpenApiPaths(apiPrefix),
+      ...buildHrmsPhase12OpenApiPaths(),
     },
   };
 }

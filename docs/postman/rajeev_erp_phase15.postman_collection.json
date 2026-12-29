@@ -1,0 +1,50 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Phase 15 Exit, Settlement, Dashboard & ESS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "resignationId", "value": "" },
+    { "key": "separationId", "value": "" },
+    { "key": "settlementId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Resignations & Exits",
+      "item": [
+        { "name": "Create Resignation Draft", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/resignations" } },
+        { "name": "Submit Resignation", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/resignations/{{resignationId}}/submit" } },
+        { "name": "Approve Resignation", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/resignations/{{resignationId}}/approve" } },
+        { "name": "Start Clearance", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/exits/{{separationId}}/start-clearance" } },
+        { "name": "Complete Exit", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/exits/{{separationId}}/complete" } },
+        { "name": "Experience Letter", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/exits/{{separationId}}/experience-letter" } },
+        { "name": "Relieving Letter", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/exits/{{separationId}}/relieving-letter" } }
+      ]
+    },
+    {
+      "name": "Full & Final Settlement",
+      "item": [
+        { "name": "Preview Settlement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/final-settlements/preview" } },
+        { "name": "Create Settlement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/final-settlements" } },
+        { "name": "Submit Settlement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/final-settlements/{{settlementId}}/submit" } },
+        { "name": "Approve Settlement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/final-settlements/{{settlementId}}/approve" } },
+        { "name": "Lock Settlement", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/final-settlements/{{settlementId}}/lock" } },
+        { "name": "Download Settlement PDF", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/final-settlements/{{settlementId}}/download" } }
+      ]
+    },
+    {
+      "name": "HR Dashboard, Reports & ESS",
+      "item": [
+        { "name": "Dashboard Overview", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/dashboard" } },
+        { "name": "Headcount Analytics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/dashboard/headcount" } },
+        { "name": "Attrition Analytics", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/dashboard/attrition" } },
+        { "name": "Report Catalog", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/reports/catalog" } },
+        { "name": "Export Employee Master CSV", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/reports/employee-master/export?format=csv" } },
+        { "name": "ESS My Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/dashboard" } },
+        { "name": "ESS My Navigation", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/hrms/me/navigation" } }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,868 @@
+{
+  "scenarioCount": 200,
+  "fixtureCount": 15,
+  "scenarios": {
+    "S001": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S001 Create dynamic loan type"
+    },
+    "S002": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S002 Create loan policy"
+    },
+    "S003": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S003 Publish policy"
+    },
+    "S004": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S004 Verify employee eligibility"
+    },
+    "S005": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S005 Reject ineligible employee"
+    },
+    "S006": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S006 Reject excessive requested amount"
+    },
+    "S007": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S007 Reject invalid repayment period"
+    },
+    "S008": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S008 Create interest-free loan"
+    },
+    "S009": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S009 Create flat-interest loan"
+    },
+    "S010": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S010 Create reducing-balance loan"
+    },
+    "S011": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S011 Verify EMI precision"
+    },
+    "S012": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S012 Verify final installment rounding"
+    },
+    "S013": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S013 Verify repayment schedule"
+    },
+    "S014": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S014 Prevent loan self-approval"
+    },
+    "S015": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S015 Approve loan"
+    },
+    "S016": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S016 Reject loan"
+    },
+    "S017": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S017 Withdraw application"
+    },
+    "S018": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S018 Record authorized disbursement"
+    },
+    "S019": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S019 Prevent duplicate disbursement"
+    },
+    "S020": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S020 Prevent recovery before disbursement"
+    },
+    "S021": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S021 Record partial repayment"
+    },
+    "S022": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S022 Record full repayment"
+    },
+    "S023": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S023 Record early settlement"
+    },
+    "S024": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S024 Prevent negative outstanding balance"
+    },
+    "S025": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S025 Reverse authorized repayment"
+    },
+    "S026": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S026 Prevent double reversal"
+    },
+    "S027": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S027 Generate loan statement"
+    },
+    "S028": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S028 Verify salary advance application"
+    },
+    "S029": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S029 Verify salary advance approval"
+    },
+    "S030": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S030 Verify installment rescheduling"
+    },
+    "S031": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S031 Preserve previous repayment history"
+    },
+    "S032": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S032 Verify loan attachment security"
+    },
+    "S033": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S033 Reject unauthorized loan access"
+    },
+    "S034": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S034 Verify loan closure"
+    },
+    "S035": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S035 Prevent duplicate payroll recovery"
+    },
+    "S036": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S036 Handle insufficient payroll amount"
+    },
+    "S037": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S037 Verify deferred deductions"
+    },
+    "S038": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S038 Concurrent loan approval protection"
+    },
+    "S039": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S039 Multi-branch payroll ownership"
+    },
+    "S040": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S040 Loan ledger reconciliation"
+    },
+    "S041": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S041 Create expense category"
+    },
+    "S042": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S042 Create expense policy"
+    },
+    "S043": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S043 Verify policy applicability"
+    },
+    "S044": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S044 Submit single expense"
+    },
+    "S045": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S045 Submit multiple expense items"
+    },
+    "S046": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S046 Reject invalid expense date"
+    },
+    "S047": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S047 Reject negative expense"
+    },
+    "S048": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S048 Verify receipt requirement"
+    },
+    "S049": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S049 Upload valid PDF receipt"
+    },
+    "S050": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S050 Upload valid image receipt"
+    },
+    "S051": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S051 Reject invalid file type"
+    },
+    "S052": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S052 Reject oversized receipt"
+    },
+    "S053": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S053 Detect duplicate invoice"
+    },
+    "S054": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S054 Detect duplicate receipt"
+    },
+    "S055": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S055 Allow legitimate same-amount expenses"
+    },
+    "S056": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S056 Validate daily expense limit"
+    },
+    "S057": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S057 Validate monthly expense limit"
+    },
+    "S058": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S058 Validate annual expense limit"
+    },
+    "S059": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S059 Prevent concurrent budget overspending"
+    },
+    "S060": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S060 Submit expense claim"
+    },
+    "S061": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S061 Reject self-approval"
+    },
+    "S062": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S062 Approve full claim"
+    },
+    "S063": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S063 Approve partial claim"
+    },
+    "S064": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S064 Reject claim"
+    },
+    "S065": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S065 Request changes"
+    },
+    "S066": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S066 Resubmit corrected claim"
+    },
+    "S067": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S067 Withdraw pending claim"
+    },
+    "S068": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S068 Release reserved budget"
+    },
+    "S069": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S069 Verify payroll reimbursement"
+    },
+    "S070": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S070 Verify independent reimbursement"
+    },
+    "S071": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S071 Prevent duplicate reimbursement"
+    },
+    "S072": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S072 Record partial reimbursement"
+    },
+    "S073": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S073 Reverse reimbursement"
+    },
+    "S074": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S074 Protect medical receipts"
+    },
+    "S075": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S075 Expense report reconciliation"
+    },
+    "S076": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S076 Create bonus type"
+    },
+    "S077": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S077 Create incentive policy"
+    },
+    "S078": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S078 Publish incentive policy"
+    },
+    "S079": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S079 Fixed bonus calculation"
+    },
+    "S080": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S080 Percentage bonus calculation"
+    },
+    "S081": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S081 Attendance incentive calculation"
+    },
+    "S082": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S082 Shift incentive calculation"
+    },
+    "S083": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S083 Target slab calculation"
+    },
+    "S084": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S084 Validate slab boundaries"
+    },
+    "S085": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S085 Reject overlapping slabs"
+    },
+    "S086": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S086 Verify maximum award"
+    },
+    "S087": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S087 Verify employee eligibility"
+    },
+    "S088": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S088 Verify joining-date eligibility"
+    },
+    "S089": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S089 Verify minimum service duration"
+    },
+    "S090": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S090 Verify department eligibility"
+    },
+    "S091": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S091 Verify bulk bonus preview"
+    },
+    "S092": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S092 Verify bulk bonus creation"
+    },
+    "S093": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S093 Prevent duplicate award"
+    },
+    "S094": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S094 Prevent employee self-approval"
+    },
+    "S095": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S095 Approve bonus"
+    },
+    "S096": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S096 Reject bonus"
+    },
+    "S097": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S097 Cancel unpaid bonus"
+    },
+    "S098": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S098 Include bonus in payroll"
+    },
+    "S099": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S099 Prevent duplicate payroll inclusion"
+    },
+    "S100": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S100 Preserve locked payroll"
+    },
+    "S101": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S101 Verify employee incentive history"
+    },
+    "S102": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S102 Verify metric import validation"
+    },
+    "S103": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S103 Prevent unverified metric calculation"
+    },
+    "S104": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S104 Verify authorized bonus adjustment"
+    },
+    "S105": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S105 Verify incentive report totals"
+    },
+    "S106": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S106 Create statutory scheme"
+    },
+    "S107": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S107 Create statutory rule draft"
+    },
+    "S108": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S108 Verify official source metadata requirement"
+    },
+    "S109": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S109 Reject unverified production rule"
+    },
+    "S110": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S110 Approve verified configuration"
+    },
+    "S111": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S111 Publish rule version"
+    },
+    "S112": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S112 Reject overlapping effective versions"
+    },
+    "S113": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S113 Preserve historical statutory rules"
+    },
+    "S114": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S114 Verify organization registration"
+    },
+    "S115": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S115 Verify state applicability"
+    },
+    "S116": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S116 Verify establishment eligibility"
+    },
+    "S117": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S117 Verify employee enrollment"
+    },
+    "S118": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S118 Verify masked PAN information"
+    },
+    "S119": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S119 Verify encrypted UAN storage"
+    },
+    "S120": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S120 Verify protected ESIC identifiers"
+    },
+    "S121": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S121 Reject unauthorized statutory access"
+    },
+    "S122": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S122 Verify statutory profile history"
+    },
+    "S123": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S123 Verify tax year resolution"
+    },
+    "S124": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S124 Reject missing mandatory configuration"
+    },
+    "S125": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S125 Verify production payroll blocker"
+    },
+    "S126": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S126 Calculate statutory wage base"
+    },
+    "S127": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S127 Verify excluded components"
+    },
+    "S128": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S128 Verify allowance adjustment rules"
+    },
+    "S129": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S129 Calculate employee EPF"
+    },
+    "S130": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S130 Calculate employer EPF"
+    },
+    "S131": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S131 Calculate EPS allocation"
+    },
+    "S132": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S132 Calculate EDLI"
+    },
+    "S133": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S133 Calculate administrative charges"
+    },
+    "S134": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S134 Verify configured wage ceiling"
+    },
+    "S135": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S135 Verify existing-member continuation"
+    },
+    "S136": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S136 Separate employer costs"
+    },
+    "S137": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S137 Calculate employee ESI"
+    },
+    "S138": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S138 Calculate employer ESI"
+    },
+    "S139": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S139 Verify ESI contribution period"
+    },
+    "S140": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S140 Verify eligible employee exemption"
+    },
+    "S141": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S141 Calculate professional tax slabs"
+    },
+    "S142": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S142 Verify state-specific applicability"
+    },
+    "S143": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S143 Verify labour welfare contributions"
+    },
+    "S144": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S144 Verify statutory bonus eligibility"
+    },
+    "S145": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S145 Verify gratuity liability calculation"
+    },
+    "S146": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S146 Prevent gratuity deduction from take-home salary"
+    },
+    "S147": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S147 Verify progressive tax calculation"
+    },
+    "S148": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S148 Verify projected annual income"
+    },
+    "S149": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S149 Verify previous employer income"
+    },
+    "S150": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S150 Verify previous TDS adjustment"
+    },
+    "S151": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S151 Verify approved tax declaration"
+    },
+    "S152": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S152 Reject unsupported deduction"
+    },
+    "S153": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S153 Verify rebate calculation"
+    },
+    "S154": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S154 Verify surcharge and marginal relief"
+    },
+    "S155": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S155 Verify cess calculation"
+    },
+    "S156": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S156 Verify remaining payroll TDS"
+    },
+    "S157": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S157 Handle revised annual income"
+    },
+    "S158": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S158 Handle excess TDS review"
+    },
+    "S159": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S159 Reject unverified statutory override"
+    },
+    "S160": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S160 Verify contribution rounding"
+    },
+    "S161": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S161 Submit employee tax declaration"
+    },
+    "S162": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S162 Upload tax proof"
+    },
+    "S163": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S163 Reject invalid proof"
+    },
+    "S164": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S164 Approve tax declaration"
+    },
+    "S165": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S165 Partially approve declaration"
+    },
+    "S166": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S166 Reject tax declaration"
+    },
+    "S167": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S167 Verify tax proof privacy"
+    },
+    "S168": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S168 Generate compliance obligation"
+    },
+    "S169": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S169 Calculate configured due dates"
+    },
+    "S170": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S170 Verify overdue detection"
+    },
+    "S171": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S171 Record compliance payment"
+    },
+    "S172": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S172 Record filing acknowledgment"
+    },
+    "S173": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S173 Prevent false completed status"
+    },
+    "S174": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S174 Generate statutory contribution report"
+    },
+    "S175": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S175 Verify compliance reminders"
+    },
+    "S176": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S176 Verify Phase 11 external input integration"
+    },
+    "S177": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S177 Prevent duplicate external input"
+    },
+    "S178": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S178 Verify combined employee loan and overtime"
+    },
+    "S179": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S179 Verify reimbursement separation"
+    },
+    "S180": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S180 Verify bonus and statutory integration"
+    },
+    "S181": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S181 Prevent unauthorized payroll deductions"
+    },
+    "S182": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S182 Preserve locked payroll snapshots"
+    },
+    "S183": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S183 Create adjustment for changed locked input"
+    },
+    "S184": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S184 Handle payroll cancellation"
+    },
+    "S185": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S185 Handle payroll payment reversal"
+    },
+    "S186": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S186 Verify settlement reconciliation"
+    },
+    "S187": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S187 Super Admin authorization"
+    },
+    "S188": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S188 Admin branch restriction"
+    },
+    "S189": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S189 HR explicit capability enforcement"
+    },
+    "S190": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S190 Employee self-service restrictions"
+    },
+    "S191": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S191 Prevent employee cross-record access"
+    },
+    "S192": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S192 Verify cross-organization isolation"
+    },
+    "S193": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S193 Verify confidential field redaction"
+    },
+    "S194": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S194 Verify financial audit history"
+    },
+    "S195": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S195 Verify transaction rollback"
+    },
+    "S196": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S196 Verify concurrent processing"
+    },
+    "S197": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S197 Verify scheduled job idempotency"
+    },
+    "S198": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S198 Verify Phase 10 compatibility"
+    },
+    "S199": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S199 Verify Phase 11 compatibility"
+    },
+    "S200": {
+      "file": "tests/integration/hrms-phase12.integration.test.ts",
+      "testName": "S200 Verify existing development data preservation"
+    }
+  },
+  "fixtures": {
+    "CASE_A": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE A — Interest-free loan (50000 / 10 months = 5000.00 EMI, 0.00 interest)"
+    },
+    "CASE_B": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE B — Flat-interest loan (60000 @ 10% for 12 months = 6000.00 interest, 5500.00 EMI)"
+    },
+    "CASE_C": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE C — Partial loan repayment (50000 - 15000 = 35000.00)"
+    },
+    "CASE_D": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE D — Expense partial approval (5000 - 4200 = 800.00 rejected)"
+    },
+    "CASE_E": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE E — Reimbursement outstanding (4200 - 2000 = 2200.00)"
+    },
+    "CASE_F": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE F — Fixed bonus (40000 + 5000 = 45000.00)"
+    },
+    "CASE_G": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE G — Percentage incentive (30000 * 10% = 3000.00)"
+    },
+    "CASE_H": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE H — Synthetic employee contribution (15000 * 12% = 1800.00)"
+    },
+    "CASE_I": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE I — Synthetic insurance contribution (20000 @ 0.75% emp / 3.25% empr = 150 / 650)"
+    },
+    "CASE_J": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE J — Progressive synthetic tax (250000 => 20000.00)"
+    },
+    "CASE_K": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE K — Complete payroll integration (40k gross + 2k OT + 3k bonus - 1.8k PF - 1k TDS - 5k EMI = 37200 net; +2500 separate reimb = 39700)"
+    },
+    "CASE_L": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE L — Employer cost separation (40k gross, 1.8k emp ded, 1.8k empr cost => 38200 net, 41800 total cost)"
+    },
+    "CASE_M": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE M — Duplicate loan protection (single unique EMI input deduplicated)"
+    },
+    "CASE_N": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE N — Locked payroll revision preserves historical 40000.00 and yields 2000.00 adjustment"
+    },
+    "CASE_O": {
+      "file": "tests/unit/hrms-phase12.test.ts",
+      "testName": "CASE O — Partial loan recovery (5000 due, 3000 recoverable => 3000 recovered, 2000 deferred)"
+    }
+  }
+}

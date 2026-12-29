@@ -1,0 +1,50 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP — Phase 11 (Salary, Bank, Payroll & Payslips)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete sequential workflow for Phase 11 using synthetic test values only. Never store real bank credentials or access tokens."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "superAdminAccessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "hrAccessToken", "value": "" },
+    { "key": "employeeAccessToken", "value": "" },
+    { "key": "employeeId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "salaryComponentId", "value": "" },
+    { "key": "salaryStructureId", "value": "" },
+    { "key": "salaryStructureVersionId", "value": "" },
+    { "key": "salaryAssignmentId", "value": "" },
+    { "key": "bankAccountId", "value": "" },
+    { "key": "payrollPolicyId", "value": "" },
+    { "key": "payrollPeriodId", "value": "" },
+    { "key": "payrollRunId", "value": "" },
+    { "key": "payrollEmployeeId", "value": "" },
+    { "key": "paymentId", "value": "" },
+    { "key": "payslipId", "value": "" }
+  ],
+  "item": [
+    { "name": "1. Create Salary Component", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/salary-components", "body": { "mode": "raw", "raw": "{\n  \"componentName\": \"Basic Salary\",\n  \"componentType\": \"EARNING\",\n  \"calculationType\": \"FIXED_AMOUNT\",\n  \"isRecurring\": true,\n  \"isProratable\": true,\n  \"includeInGross\": true,\n  \"includeInCTC\": true,\n  \"affectsNetPay\": true\n}", "options": { "raw": { "language": "json" } } } } },
+    { "name": "2. Create Salary Structure", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/salary-structures", "body": { "mode": "raw", "raw": "{\n  \"structureName\": \"Standard Monthly Structure\",\n  \"currency\": \"INR\",\n  \"salaryBasis\": \"MONTHLY\",\n  \"components\": [{ \"salaryComponentId\": \"{{salaryComponentId}}\", \"calculationType\": \"FIXED_AMOUNT\", \"fixedAmount\": \"40000.00\" }]\n}", "options": { "raw": { "language": "json" } } } } },
+    { "name": "3. Preview Salary Structure", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/salary-structures/{{salaryStructureId}}/preview", "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } } } },
+    { "name": "4. Publish Salary Structure", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/salary-structures/{{salaryStructureId}}/versions/{{salaryStructureVersionId}}/publish" } },
+    { "name": "5. Assign Employee Salary", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/employees/{{employeeId}}/salary", "body": { "mode": "raw", "raw": "{\n  \"payrollBranchId\": \"{{branchId}}\",\n  \"salaryStructureVersionId\": \"{{salaryStructureVersionId}}\",\n  \"currency\": \"INR\",\n  \"salaryBasis\": \"MONTHLY\",\n  \"paymentMode\": \"BANK_TRANSFER\",\n  \"effectiveFrom\": \"2027-01-01\"\n}", "options": { "raw": { "language": "json" } } } } },
+    { "name": "6. Submit Employee Bank Details", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/me/bank-accounts", "body": { "mode": "formdata", "formdata": [{ "key": "accountHolderName", "value": "Synthetic Test Employee", "type": "text" }, { "key": "bankName", "value": "State Bank of India", "type": "text" }, { "key": "accountNumber", "value": "001234567890", "type": "text" }, { "key": "confirmAccountNumber", "value": "001234567890", "type": "text" }, { "key": "ifscCode", "value": "SBIN0001234", "type": "text" }, { "key": "branchName", "value": "Main Branch", "type": "text" }, { "key": "accountType", "value": "SALARY", "type": "text" }, { "key": "bankProof", "type": "file", "src": "" }] } } },
+    { "name": "7. Verify Employee Bank Account", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/bank-accounts/{{bankAccountId}}/verify", "body": { "mode": "raw", "raw": "{ \"setAsPrimary\": true }", "options": { "raw": { "language": "json" } } } } },
+    { "name": "8. Configure Payroll Policy", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-policies", "body": { "mode": "raw", "raw": "{\n  \"policyName\": \"Default Monthly Policy\",\n  \"effectiveFrom\": \"2027-01-01\",\n  \"currency\": \"INR\",\n  \"prorationBasis\": \"ACTUAL_CALENDAR_DAYS\",\n  \"roundingMethod\": \"HALF_UP\",\n  \"unpaidLeaveRepresentation\": \"FULL_SALARY_WITH_DEDUCTION\",\n  \"overtimeCalculationBase\": \"CONFIGURED_HOURLY_RATE\"\n}", "options": { "raw": { "language": "json" } } } } },
+    { "name": "9. Create Payroll Period", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-periods", "body": { "mode": "raw", "raw": "{ \"year\": 2027, \"month\": 1, \"currency\": \"INR\" }", "options": { "raw": { "language": "json" } } } } },
+    { "name": "10. Validate Employee Attendance (Phase 10)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/attendance/payroll-summary?year=2027&month=1" } },
+    { "name": "11. Create Payroll Run", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs", "body": { "mode": "raw", "raw": "{ \"payrollPeriodId\": \"{{payrollPeriodId}}\", \"runType\": \"REGULAR\" }", "options": { "raw": { "language": "json" } } } } },
+    { "name": "12. Calculate Draft Payroll", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/calculate" } },
+    { "name": "13. Review Employee Calculation Breakdown", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{hrAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/employees/{{employeeId}}" } },
+    { "name": "14. Approve Payroll", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/approve", "body": { "mode": "raw", "raw": "{ \"comments\": \"Reviewed and approved\" }", "options": { "raw": { "language": "json" } } } } },
+    { "name": "15. Lock Payroll", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/lock" } },
+    { "name": "16. Generate Payslips", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/payslips/generate", "body": { "mode": "raw", "raw": "{ \"publishImmediately\": false }", "options": { "raw": { "language": "json" } } } } },
+    { "name": "17. Publish Payslips", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/payslips/publish" } },
+    { "name": "18. Preview Bank Transfer Export", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/bank-export/preview" } },
+    { "name": "19. Generate Bank Transfer File", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-runs/{{payrollRunId}}/bank-export", "body": { "mode": "raw", "raw": "{ \"format\": \"XLSX\", \"confirmExport\": true }", "options": { "raw": { "language": "json" } } } } },
+    { "name": "20. Record Salary Payment", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{superAdminAccessToken}}" }], "url": "{{baseUrl}}/hrms/payroll-payments", "body": { "mode": "raw", "raw": "{\n  \"payrollRunEmployeeId\": \"{{payrollEmployeeId}}\",\n  \"amount\": \"38000.00\",\n  \"paymentDate\": \"2027-01-31\",\n  \"paymentMode\": \"BANK_TRANSFER\",\n  \"transactionReference\": \"SYNTH-UTR-0001\",\n  \"idempotencyKey\": \"PAY-SYNTH-2027-01-0001\",\n  \"status\": \"PAID\"\n}", "options": { "raw": { "language": "json" } } } } },
+    { "name": "21. Employee Downloads Payslip", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{employeeAccessToken}}" }], "url": "{{baseUrl}}/hrms/me/payslips/{{payslipId}}/download" } }
+  ]
+}

@@ -1,0 +1,959 @@
+{
+  "phase": 11,
+  "scenarioCount": 180,
+  "mandatoryFixtureCount": 10,
+  "scenarios": [
+    {
+      "id": "S001",
+      "title": "Create earning component",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S002",
+      "title": "Create deduction component",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S003",
+      "title": "Create employer-cost component",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S004",
+      "title": "Create informational component",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S005",
+      "title": "Reject duplicate component name",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S006",
+      "title": "Reject duplicate component code",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S007",
+      "title": "Validate fixed amount",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S008",
+      "title": "Validate percentage calculation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S009",
+      "title": "Validate percentage of another component",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S010",
+      "title": "Validate percentage of defined base",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S011",
+      "title": "Validate per-day rate",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S012",
+      "title": "Validate hourly rate",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S013",
+      "title": "Reject circular dependency",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S014",
+      "title": "Reject self-reference",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S015",
+      "title": "Reject missing component",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S016",
+      "title": "Reject invalid monetary value",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S017",
+      "title": "Reject negative component amount",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S018",
+      "title": "Reject cross-organization dependency",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S019",
+      "title": "Verify component soft delete",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S020",
+      "title": "Preserve historical component references",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S021",
+      "title": "Create salary template",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S022",
+      "title": "Create salary version",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S023",
+      "title": "Publish salary structure",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S024",
+      "title": "Prevent published structure modification",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S025",
+      "title": "Duplicate salary template",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S026",
+      "title": "Preview salary structure",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S027",
+      "title": "Verify exact component calculation (HRA = 50% of 20000 = 10000)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S028",
+      "title": "Verify gross earnings",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S029",
+      "title": "Verify employer cost separation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S030",
+      "title": "Verify annual CTC calculation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S031",
+      "title": "Reject invalid gross calculation (employer cost affecting net pay)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S032",
+      "title": "Verify branch eligibility",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S033",
+      "title": "Verify department eligibility",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S034",
+      "title": "Verify designation eligibility",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S035",
+      "title": "Verify employment-type eligibility",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S036",
+      "title": "Reject overlapping versions",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S037",
+      "title": "Verify historical version preservation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S038",
+      "title": "Reject unauthorized salary structure access",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S039",
+      "title": "Verify salary template search",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S040",
+      "title": "Verify salary template pagination",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S041",
+      "title": "Assign monthly salary",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S042",
+      "title": "Assign daily salary",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S043",
+      "title": "Assign hourly salary",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S044",
+      "title": "Reject overlapping salary assignments",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S045",
+      "title": "Concurrent salary assignment protection",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S046",
+      "title": "Future-effective salary assignment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S047",
+      "title": "Mid-month salary revision calculation split",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S048",
+      "title": "Reject unauthorized salary revision",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S049",
+      "title": "Prevent self-approved salary revision",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S050",
+      "title": "Preserve salary assignment history",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S051",
+      "title": "Employee salary self-service",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S052",
+      "title": "Reject another employee salary access",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S053",
+      "title": "Verify bulk salary assignment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S054",
+      "title": "Verify employee component override",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S055",
+      "title": "Verify multi-branch employee deduplication",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S056",
+      "title": "Submit bank account",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S057",
+      "title": "Preserve leading zeros",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S058",
+      "title": "Reject account confirmation mismatch",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S059",
+      "title": "Reject invalid IFSC",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S060",
+      "title": "Reject missing bank proof",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S061",
+      "title": "Reject oversized bank proof",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S062",
+      "title": "Reject invalid bank proof MIME",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S063",
+      "title": "Verify encrypted account storage",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S064",
+      "title": "Verify account number masking",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S065",
+      "title": "Verify protected proof download",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S066",
+      "title": "Prevent unauthorized proof access",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S067",
+      "title": "Verify pending account replacement",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S068",
+      "title": "Approve bank account",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S069",
+      "title": "Reject bank account",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S070",
+      "title": "Prevent employee self-verification",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S071",
+      "title": "Enforce single verified primary account",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S072",
+      "title": "Verify concurrent primary changes",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S073",
+      "title": "Preserve previous bank account history",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S074",
+      "title": "Flag shared account for authorized review",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S075",
+      "title": "Prevent unverified account payment export (checked in payroll preview)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S076",
+      "title": "Create payroll policy",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S077",
+      "title": "Publish payroll policy",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S078",
+      "title": "Create payroll period",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S079",
+      "title": "Create payroll run",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S080",
+      "title": "Fetch eligible employees",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S081",
+      "title": "Detect missing salary assignment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S082",
+      "title": "Detect attendance blockers",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S083",
+      "title": "Detect missing statutory inputs (Phase 12 boundary)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S084",
+      "title": "Detect incomplete attendance (missed punches)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S085",
+      "title": "Calculate complete monthly salary",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S086",
+      "title": "Calculate calendar-day proration",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S087",
+      "title": "Calculate scheduled-day proration",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S088",
+      "title": "Calculate configured fixed divisor",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S089",
+      "title": "Calculate scheduled-second proration",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S090",
+      "title": "Calculate February payroll (28 days)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S091",
+      "title": "Calculate leap-year payroll (29 days)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S092",
+      "title": "Calculate 30-day month payroll",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S093",
+      "title": "Calculate 31-day month payroll",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S094",
+      "title": "Calculate mid-month joining",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S095",
+      "title": "Calculate mid-month salary revision",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S096",
+      "title": "Calculate paid leave (no deduction)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S097",
+      "title": "Calculate unpaid leave",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S098",
+      "title": "Calculate half-day unpaid leave",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S099",
+      "title": "Calculate hourly unpaid leave",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S100",
+      "title": "Calculate partially paid leave",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S101",
+      "title": "Prevent unpaid leave double deduction",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S102",
+      "title": "Calculate paid holiday",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S103",
+      "title": "Verify eligible weekly off handling",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S104",
+      "title": "Calculate approved overtime",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S105",
+      "title": "Exclude pending overtime (blocks readiness, 0 paid)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S106",
+      "title": "Exclude rejected overtime",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S107",
+      "title": "Exclude comp-off settled overtime (only PAID_OVERTIME consumed in run service)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S108",
+      "title": "Prevent repeated overtime settlement (DB partial unique index exists)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S109",
+      "title": "Verify authorized earning adjustment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S110",
+      "title": "Verify authorized deduction adjustment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S111",
+      "title": "Prevent duplicate adjustment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S112",
+      "title": "Verify exact rounding",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S113",
+      "title": "Verify exact net salary (recalculated with approved +500 / -200 adjustments)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S114",
+      "title": "Verify payroll totals reconciliation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S115",
+      "title": "Prevent duplicate payroll per employee in overlapping regular run",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S116",
+      "title": "Submit calculated payroll",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S117",
+      "title": "Request changes and S119 workflow transition",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S118",
+      "title": "Reject payroll",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S119",
+      "title": "Resubmit after changes requested",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S120",
+      "title": "Prevent unauthorized approval",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S121",
+      "title": "Prevent prohibited self-approval (maker-checker)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S122",
+      "title": "Prevent stale payroll approval (recalc clears approval)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S123",
+      "title": "Prevent concurrent duplicate approval",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S124",
+      "title": "Lock approved payroll",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S125",
+      "title": "Reject lock with unresolved blockers",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S126",
+      "title": "Prevent locked payroll mutation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S127",
+      "title": "Recalculate eligible draft",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S128",
+      "title": "Preserve historical calculation snapshot",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S129",
+      "title": "Create payroll correction",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S130",
+      "title": "Create retroactive arrears requirement on locked payroll revision",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S131",
+      "title": "Hold employee salary",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S132",
+      "title": "Prevent held salary payment (S133)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S133",
+      "title": "Release employee salary hold",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S134",
+      "title": "Record full payment (idempotent)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S135",
+      "title": "Record partial payment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S136",
+      "title": "Reject overpayment",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S137",
+      "title": "Reject duplicate payment reference",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S138",
+      "title": "Process payment reversal",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S139",
+      "title": "Prevent double reversal",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S140",
+      "title": "Verify outstanding payment balance",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S141",
+      "title": "Verify bank transfer export",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S142",
+      "title": "Exclude already paid employees (export downloads only outstanding)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S143",
+      "title": "Exclude held employees from bank export",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S144",
+      "title": "Prevent duplicate bank payment batch",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S145",
+      "title": "Verify payment import validation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S146",
+      "title": "Generate professional PDF payslip",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S147",
+      "title": "Verify correct employee identity on payslip",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S148",
+      "title": "Verify earnings and deduction totals",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S149",
+      "title": "Verify masked bank account on payslip snapshot",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S150",
+      "title": "Verify amount in words",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S151",
+      "title": "Verify A4 page dimensions",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S152",
+      "title": "Handle long employee names",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S153",
+      "title": "Handle multiple salary components (draft preview PDF)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S154",
+      "title": "Restrict unpublished payslip access (S157)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S155",
+      "title": "Publish payslip",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S156",
+      "title": "Employee downloads own payslip",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S157",
+      "title": "Prevent another employee payslip access",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S158",
+      "title": "Reissue payslip",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S159",
+      "title": "Revoke payslip",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S160",
+      "title": "Preserve historical payslip version",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S161",
+      "title": "Verify bulk generation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S162",
+      "title": "Verify authorized ZIP download",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S163",
+      "title": "Verify duplicate notification prevention",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S164",
+      "title": "Verify email failure handling (no salary amount leaked)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S165",
+      "title": "Verify private financial document storage (encrypted on disk)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S166",
+      "title": "Super Admin financial authorization",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S167",
+      "title": "Admin branch restrictions",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S168",
+      "title": "HR explicit financial grants",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S169",
+      "title": "Department Head salary restriction",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S170",
+      "title": "Financial permission revocation without login",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S171",
+      "title": "Cross-organization payroll isolation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S172",
+      "title": "Sensitive information log redaction",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S173",
+      "title": "Salary export authorization",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S174",
+      "title": "Audit event creation",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S175",
+      "title": "Payroll transaction rollback on invalid state",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S176",
+      "title": "Concurrent payroll calculation protection",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S177",
+      "title": "Scheduled job idempotency",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S178",
+      "title": "Phase 9 attendance compatibility",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S179",
+      "title": "Phase 10 payroll readiness compatibility",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    },
+    {
+      "id": "S180",
+      "title": "Existing development data preservation (report & summary endpoints operational)",
+      "file": "tests/integration/hrms-payroll.integration.test.ts"
+    }
+  ],
+  "mandatoryFixtures": [
+    {
+      "id": "CASE A",
+      "title": "Full Month: Gross 40000.00, Deductions 2000.00 -> Net 38000.00",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE B",
+      "title": "Unpaid Leave: 30000.00 / 30, 2 unpaid days -> impact 2000.00, net 28000.00 (no double deduction)",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE C",
+      "title": "Half-Day Unpaid Leave: 30000.00 / 30, 0.5 unpaid day -> net 29500.00",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE D",
+      "title": "Approved Overtime: 40000.00 + 2 hrs * 150.00 * 2 -> overtime 600.00, total 40600.00",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE E",
+      "title": "Mid-Month Joining: 30000.00, 30 days, 15 eligible -> recurring 15000.00",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE F",
+      "title": "Mid-Month Salary Revision: 30000 (15d) + 45000 (15d) / 30 -> 37500.00",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE G",
+      "title": "Employer Cost Separation: Gross 40000, Employer 3000, Ded 2000 -> Net 38000, Employer Total 43000",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE H",
+      "title": "Partial Salary Payment math (40000 - 25000 = 15000.00)",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE I",
+      "title": "Payment Reversal math (40000 - (40000 - 10000) = 10000.00)",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    },
+    {
+      "id": "CASE J",
+      "title": "Multi-Branch Employee deduplication verified in integration suite too",
+      "file": "tests/unit/hrms-payroll.test.ts"
+    }
+  ]
+}
