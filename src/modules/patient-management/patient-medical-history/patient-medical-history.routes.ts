@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
@@ -142,7 +141,7 @@ patientMedicalHistoryNestedRouter.post(
           data: {
             historyId: row.id,
             version: 1,
-            snapshot: row as unknown as Prisma.InputJsonValue,
+            snapshot: row,
             reason: 'Initial record',
             changedBy: auth.userId,
           },
@@ -225,7 +224,7 @@ patientMedicalHistoryNestedRouter.patch(
           data: {
             historyId,
             version: fresh.version,
-            snapshot: fresh as unknown as Prisma.InputJsonValue,
+            snapshot: fresh,
             reason: body.reason as string,
             changedBy: auth.userId,
           },

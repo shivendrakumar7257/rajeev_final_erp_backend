@@ -323,7 +323,7 @@ export class ClinicalEncountersService {
           encounterId,
           version: finalized.version,
           status: 'FINALIZED',
-          snapshot: this.buildImmutableSnapshot(finalized) as Prisma.InputJsonValue,
+          snapshot: this.buildImmutableSnapshot(finalized),
           actorId: auth.userId,
         },
       });
@@ -412,7 +412,7 @@ export class ClinicalEncountersService {
           encounterId,
           version: amended.version,
           status: 'AMENDED',
-          snapshot: this.buildImmutableSnapshot(amended) as Prisma.InputJsonValue,
+          snapshot: this.buildImmutableSnapshot(amended),
           amendmentReason: input.amendmentReason.trim(),
           actorId: auth.userId,
         },

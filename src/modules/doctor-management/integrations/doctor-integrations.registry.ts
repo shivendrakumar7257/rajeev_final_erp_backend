@@ -17,50 +17,45 @@ function dependencyUnavailable(moduleName: string, code: string): ApiError {
 
 const unconfiguredPatientPort: PatientDirectoryPort = {
   isAvailable: false,
-  getPatientById: async () => {
-    throw dependencyUnavailable('Patient Management', 'PATIENT_MODULE_UNAVAILABLE');
-  },
-  verifyCareRelationship: async () => false,
+  getPatientById: () =>
+    Promise.reject(dependencyUnavailable('Patient Management', 'PATIENT_MODULE_UNAVAILABLE')),
+  verifyCareRelationship: () => Promise.resolve(false),
 };
 
 const unconfiguredAppointmentPort: AppointmentPort = {
   isAvailable: false,
-  getAppointmentById: async () => {
-    throw dependencyUnavailable('Appointment Management', 'APPOINTMENT_MODULE_UNAVAILABLE');
-  },
-  listFutureAppointmentsForDoctor: async () => [],
-  countDoctorAppointmentsForDate: async () => ({
-    total: 0,
-    newPatients: 0,
-    followUps: 0,
-    cancelled: 0,
-    noShow: 0,
-    checkedIn: 0,
-  }),
+  getAppointmentById: () =>
+    Promise.reject(dependencyUnavailable('Appointment Management', 'APPOINTMENT_MODULE_UNAVAILABLE')),
+  listFutureAppointmentsForDoctor: () => Promise.resolve([]),
+  countDoctorAppointmentsForDate: () =>
+    Promise.resolve({
+      total: 0,
+      newPatients: 0,
+      followUps: 0,
+      cancelled: 0,
+      noShow: 0,
+      checkedIn: 0,
+    }),
 };
 
 const unconfiguredLabPort: LabIntegrationPort = {
   isAvailable: false,
-  getReportsForPatient: async () => {
-    throw dependencyUnavailable('Lab Management', 'LAB_MODULE_UNAVAILABLE');
-  },
-  getReportByRef: async () => {
-    throw dependencyUnavailable('Lab Management', 'LAB_MODULE_UNAVAILABLE');
-  },
+  getReportsForPatient: () =>
+    Promise.reject(dependencyUnavailable('Lab Management', 'LAB_MODULE_UNAVAILABLE')),
+  getReportByRef: () =>
+    Promise.reject(dependencyUnavailable('Lab Management', 'LAB_MODULE_UNAVAILABLE')),
 };
 
 const unconfiguredPharmacyPort: PharmacyIntegrationPort = {
   isAvailable: false,
-  lookupMedicine: async () => {
-    throw dependencyUnavailable('Pharmacy Management', 'PHARMACY_MODULE_UNAVAILABLE');
-  },
+  lookupMedicine: () =>
+    Promise.reject(dependencyUnavailable('Pharmacy Management', 'PHARMACY_MODULE_UNAVAILABLE')),
 };
 
 const unconfiguredBillingPort: BillingIntegrationPort = {
   isAvailable: false,
-  getConsultationRevenue: async () => {
-    throw dependencyUnavailable('Billing Management', 'BILLING_MODULE_UNAVAILABLE');
-  },
+  getConsultationRevenue: () =>
+    Promise.reject(dependencyUnavailable('Billing Management', 'BILLING_MODULE_UNAVAILABLE')),
 };
 
 /**

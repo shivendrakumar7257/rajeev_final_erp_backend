@@ -334,7 +334,7 @@ async function main() {
     ['payrollRunEmployeeId', 'amount', 'paymentDate', 'transactionReference'],
   );
 
-  console.log('Generated all 8 Phase 11 sample artifacts in docs/samples/phase11/');
+  process.stdout.write('Generated all 8 Phase 11 sample artifacts in docs/samples/phase11/\n');
 }
 
 main().catch((err) => {

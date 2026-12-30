@@ -24,7 +24,14 @@ const isoDate = z.string().refine((v) => isValidIsoCalendarDate(v), 'Invalid YYY
 function sanitizeExcelCell(value: unknown): string | number {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number') return value;
-  const s = String(value);
+  const s =
+    typeof value === 'string'
+      ? value
+      : typeof value === 'boolean' || typeof value === 'bigint'
+        ? String(value)
+        : value instanceof Date
+          ? value.toISOString()
+          : JSON.stringify(value);
   return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
 }
 

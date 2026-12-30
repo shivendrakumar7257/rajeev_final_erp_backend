@@ -230,7 +230,7 @@ export class DoctorSchedulesService {
             dayOfWeek: created.dayOfWeek,
             status: created.status,
             breaks: created.breaks,
-          } as Prisma.InputJsonValue,
+          },
           changedBy: auth.userId,
         },
       });
@@ -355,7 +355,7 @@ export class DoctorSchedulesService {
             startTime: updated.startTime,
             endTime: updated.endTime,
             dayOfWeek: updated.dayOfWeek,
-          } as Prisma.InputJsonValue,
+          },
           changedBy: auth.userId,
         },
       });

@@ -73,7 +73,7 @@ export class DoctorDocumentsService {
     );
 
     const created = await prisma.$transaction(async (tx) => {
-      let documentGroupId = input.replaceDocumentGroupId ?? crypto.randomUUID();
+      const documentGroupId = input.replaceDocumentGroupId ?? crypto.randomUUID();
       let nextVersion = 1;
 
       if (input.replaceDocumentGroupId) {

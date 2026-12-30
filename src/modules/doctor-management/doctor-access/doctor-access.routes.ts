@@ -95,7 +95,7 @@ doctorAccessRouter.get('/my-access', async (req, res, next) => {
   }
 });
 
-doctorAccessRouter.get('/integrations/status', async (_req, res) => {
+doctorAccessRouter.get('/integrations/status', (_req, res) => {
   sendSuccess(res, 200, 'Doctor module integration status', doctorIntegrations.getStatus());
 });
 

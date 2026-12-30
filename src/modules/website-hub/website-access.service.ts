@@ -18,14 +18,6 @@ export interface ResolvedWebsiteContext {
   status: Website['status'];
 }
 
-declare global {
-  namespace Express {
-    interface Locals {
-      website?: ResolvedWebsiteContext;
-    }
-  }
-}
-
 export class WebsiteAccessService {
   public async getWebsiteOrThrow(organizationId: string, websiteId: string): Promise<Website> {
     const website = await prisma.website.findFirst({

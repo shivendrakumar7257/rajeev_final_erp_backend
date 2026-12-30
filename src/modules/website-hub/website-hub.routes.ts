@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from 'express';
+import type { Request } from 'express';
 import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
@@ -15,6 +15,14 @@ import { websiteGalleryService } from './website-gallery.service.js';
 import { ALL_WEBSITE_CAPABILITIES } from './website-hub.constants.js';
 import { websiteManagementService } from './website-management.service.js';
 import { websiteMediaService } from './website-media.service.js';
+
+function bodyRecord(req: Request): Record<string, unknown> {
+  return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
+}
+
+function bodyAs<T>(req: Request): T {
+  return bodyRecord(req) as unknown as T;
+}
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
@@ -133,7 +141,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.patch('/websites/:websiteId', async (req, res, next) => {
     try {
-      const data = await websiteManagementService.updateWebsite(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await websiteManagementService.updateWebsite(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof websiteManagementService.updateWebsite>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Website updated', data);
     } catch (err) {
       next(err);
@@ -200,16 +213,17 @@ export function createWebsiteHubAdminRouter(): Router {
   router.post('/media', upload.single('file'), async (req, res, next) => {
     try {
       if (!req.file) throw ApiError.validation([{ field: 'file', message: 'File is required' }]);
-      const storageClass = (req.body.storageClass ?? 'PUBLIC_WEBSITE_MEDIA') as 'PUBLIC_WEBSITE_MEDIA';
+      const body = bodyRecord(req);
+      const storageClass = (typeof body.storageClass === 'string' ? body.storageClass : 'PUBLIC_WEBSITE_MEDIA') as 'PUBLIC_WEBSITE_MEDIA';
       const data = await websiteMediaService.uploadMedia({
         auth: reqAuth(req),
         organizationId: reqAuth(req).organizationId,
-        websiteId: req.body.websiteId || null,
+        websiteId: typeof body.websiteId === 'string' && body.websiteId ? body.websiteId : null,
         storageClass,
         originalFileName: req.file.originalname,
         buffer: req.file.buffer,
         declaredMimeType: req.file.mimetype,
-        altText: req.body.altText,
+        altText: typeof body.altText === 'string' ? body.altText : undefined,
         meta: getAuditMeta(req, res),
       });
       sendSuccess(res, 201, 'Media uploaded', data);
@@ -241,7 +255,12 @@ export function createWebsiteHubAdminRouter(): Router {
   // Blog Categories & Blogs
   router.post('/blog-categories/:websiteId', async (req, res, next) => {
     try {
-      const data = await websiteBlogsService.createCategory(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await websiteBlogsService.createCategory(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof websiteBlogsService.createCategory>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Blog category created', data);
     } catch (err) {
       next(err);
@@ -259,11 +278,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.post('/blog-categories/:websiteId/:categoryId/archive', async (req, res, next) => {
     try {
+      const body = bodyRecord(req);
       const data = await websiteBlogsService.archiveCategory(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.categoryId),
-        req.body?.reassignToCategoryId,
+        typeof body.reassignToCategoryId === 'string' ? body.reassignToCategoryId : undefined,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Blog category archived', data);
@@ -274,7 +294,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.post('/blogs/:websiteId', async (req, res, next) => {
     try {
-      const data = await websiteBlogsService.createBlog(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await websiteBlogsService.createBlog(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof websiteBlogsService.createBlog>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Blog draft created', data);
     } catch (err) {
       next(err);
@@ -297,7 +322,13 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.patch('/blogs/:websiteId/:blogId', async (req, res, next) => {
     try {
-      const data = await websiteBlogsService.updateBlog(reqAuth(req), String(req.params.websiteId), String(req.params.blogId), req.body, getAuditMeta(req, res));
+      const data = await websiteBlogsService.updateBlog(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.blogId),
+        bodyRecord(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Blog updated', data);
     } catch (err) {
       next(err);
@@ -324,11 +355,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.post('/blogs/:websiteId/:blogId/schedule', async (req, res, next) => {
     try {
+      const body = bodyRecord(req);
       const data = await websiteBlogsService.scheduleBlog(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.blogId),
-        String(req.body.scheduledPublishAt),
+        typeof body.scheduledPublishAt === 'string' ? body.scheduledPublishAt : '',
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Blog scheduled', data);
@@ -339,11 +371,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.post('/blogs/:websiteId/:blogId/status', async (req, res, next) => {
     try {
+      const body = bodyAs<{ status: Parameters<typeof websiteBlogsService.setBlogStatus>[3] }>(req);
       const data = await websiteBlogsService.setBlogStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.blogId),
-        req.body.status,
+        body.status,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Blog status updated', data);
@@ -355,7 +388,12 @@ export function createWebsiteHubAdminRouter(): Router {
   // Events (Clinic only — strictly rejected on Awareness/Store/Academy)
   router.post('/events/:websiteId', async (req, res, next) => {
     try {
-      const data = await websiteEventsService.createEvent(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await websiteEventsService.createEvent(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof websiteEventsService.createEvent>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Event draft created', data);
     } catch (err) {
       next(err);
@@ -378,11 +416,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.patch('/events/:websiteId/:eventId/status', async (req, res, next) => {
     try {
+      const body = bodyAs<{ status: Parameters<typeof websiteEventsService.setEventStatus>[3] }>(req);
       const data = await websiteEventsService.setEventStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.eventId),
-        req.body.status,
+        body.status,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Event status updated', data);
@@ -394,7 +433,12 @@ export function createWebsiteHubAdminRouter(): Router {
   // Gallery
   router.post('/gallery/:websiteId/albums', async (req, res, next) => {
     try {
-      const data = await websiteGalleryService.createAlbum(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await websiteGalleryService.createAlbum(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof websiteGalleryService.createAlbum>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Gallery album created', data);
     } catch (err) {
       next(err);
@@ -412,11 +456,12 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.patch('/gallery/:websiteId/albums/:albumId/status', async (req, res, next) => {
     try {
+      const body = bodyAs<{ status: Parameters<typeof websiteGalleryService.setAlbumStatus>[3] }>(req);
       const data = await websiteGalleryService.setAlbumStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.albumId),
-        req.body.status,
+        body.status,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Gallery album status updated', data);
@@ -427,11 +472,13 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.post('/gallery/:websiteId/albums/:albumId/items', async (req, res, next) => {
     try {
+      const body = bodyRecord(req);
+      const items = Array.isArray(body.items) ? (body.items as Parameters<typeof websiteGalleryService.addItems>[3]) : [];
       const data = await websiteGalleryService.addItems(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.albumId),
-        req.body.items ?? [],
+        items,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 201, 'Gallery items added', data);
@@ -442,11 +489,13 @@ export function createWebsiteHubAdminRouter(): Router {
 
   router.patch('/gallery/:websiteId/albums/:albumId/reorder', async (req, res, next) => {
     try {
+      const body = bodyRecord(req);
+      const orderedIds = Array.isArray(body.orderedIds) ? (body.orderedIds as string[]) : [];
       const data = await websiteGalleryService.reorderItems(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.albumId),
-        req.body.orderedIds ?? [],
+        orderedIds,
       );
       sendSuccess(res, 200, 'Gallery items reordered', data);
     } catch (err) {

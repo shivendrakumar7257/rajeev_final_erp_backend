@@ -188,13 +188,13 @@ class UnconfiguredSmsProvider implements SmsProvider {
   public readonly providerName = 'SMS_UNCONFIGURED';
   public readonly isEnabled = false;
 
-  public async send(): Promise<ProviderSendResult> {
-    return {
+  public send(): Promise<ProviderSendResult> {
+    return Promise.resolve({
       submitted: false,
       providerStatus: 'PROVIDER_UNAVAILABLE',
       providerName: this.providerName,
       sanitizedError: 'SMS_PROVIDER_NOT_CONFIGURED',
-    };
+    });
   }
 }
 

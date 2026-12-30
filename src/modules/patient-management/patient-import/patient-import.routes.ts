@@ -172,9 +172,10 @@ patientImportRouter.post(
       const fs = await import('node:fs/promises');
       const fileBuf = await fs.readFile(req.file.path);
       const isXlsx = req.file.originalname.toLowerCase().endsWith('.xlsx');
-      const idempotencyKey = typeof req.body.idempotencyKey === 'string' && req.body.idempotencyKey.trim()
-        ? req.body.idempotencyKey.trim()
-        : undefined;
+      const body = req.body as Record<string, unknown> | undefined;
+      const rawIdem = body?.idempotencyKey;
+      const idempotencyKey =
+        typeof rawIdem === 'string' && rawIdem.trim() ? rawIdem.trim() : undefined;
 
       if (idempotencyKey) {
         const existingBatch = await prisma.patientImportBatch.findUnique({
@@ -196,13 +197,13 @@ patientImportRouter.post(
         if (!ws) throw ApiError.validation([{ field: 'file', message: 'Workbook contains no sheets' }]);
         const headers: string[] = [];
         ws.getRow(1).eachCell({ includeEmpty: false }, (cell, col) => {
-          headers[col - 1] = String(cell.value ?? '').trim();
+          headers[col - 1] = cell.text.trim();
         });
         ws.eachRow({ includeEmpty: false }, (row, rowNum) => {
           if (rowNum === 1) return;
           const obj: Record<string, string> = {};
           headers.forEach((h, idx) => {
-            if (h) obj[h] = stripFormulaLead(String(row.getCell(idx + 1).value ?? ''));
+            if (h) obj[h] = stripFormulaLead(row.getCell(idx + 1).text);
           });
           rawRows.push(obj);
         });
@@ -299,7 +300,7 @@ patientImportRouter.post(
 
         preparedRows.push({
           rowNumber: i + 1,
-          rawData: r as Prisma.InputJsonValue,
+          rawData: r,
           normalizedData: errors.length === 0 ? ({
             registrationBranchId: branchId,
             firstName,
@@ -314,7 +315,7 @@ patientImportRouter.post(
             email: normEmail,
             externalPatientId: (r['External Patient ID'] ?? '').trim() || undefined,
             registrationSource: ((r['Registration Source'] ?? '').trim().toUpperCase() || 'IMPORT') as PatientRegistrationSource,
-          } as Prisma.InputJsonValue) : undefined,
+          }) : undefined,
           status,
           errors,
           duplicateMatches: dupMatches,
@@ -344,8 +345,8 @@ patientImportRouter.post(
               rawData: pr.rawData,
               normalizedData: pr.normalizedData,
               status: pr.status,
-              errors: pr.errors as Prisma.InputJsonValue,
-              duplicateMatches: (pr.duplicateMatches ?? undefined) as Prisma.InputJsonValue | undefined,
+              errors: pr.errors,
+              duplicateMatches: (pr.duplicateMatches ?? undefined),
             })),
           });
         }

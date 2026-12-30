@@ -11,14 +11,6 @@ export interface AcademyStudentAuthContext {
   tokenId: string;
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      academyAuth?: AcademyStudentAuthContext;
-    }
-  }
-}
-
 /**
  * Authenticates ONLY Wellness Academy student tokens.
  * NEVER sets req.auth, req.portalAuth, or req.storeAuth!

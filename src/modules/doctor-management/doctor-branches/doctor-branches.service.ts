@@ -1,4 +1,4 @@
-import type { DoctorBranchAssignmentType, Prisma } from '@prisma/client';
+import type { DoctorBranchAssignmentType } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { ApiError } from '../../../utils/apiError.js';
 import type { AdminAuthorizationContext, RequestAuditMeta } from '../../admins/admin.types.js';
@@ -118,7 +118,7 @@ export class DoctorBranchesService {
             isPrimaryBranch: created.isPrimaryBranch,
             startDate: input.assignmentStartDate,
             endDate: input.assignmentEndDate ?? null,
-          } as Prisma.InputJsonValue,
+          },
           changedBy: auth.userId,
         },
       });
@@ -234,7 +234,7 @@ export class DoctorBranchesService {
           organizationId: auth.organizationId,
           assignmentId,
           action: input.isPrimaryBranch ? 'PRIMARY_CHANGED' : 'UPDATED',
-          snapshot: input as unknown as Prisma.InputJsonValue,
+          snapshot: input,
           reason: input.reason ?? null,
           changedBy: auth.userId,
         },

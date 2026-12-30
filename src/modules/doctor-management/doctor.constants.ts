@@ -228,7 +228,14 @@ export function buildPagination(page: number, limit: number, totalRecords: numbe
 
 export function csvEscapeFormulaSafe(value: unknown): string {
   if (value === null || value === undefined) return '';
-  let str = String(value);
+  let str =
+    typeof value === 'string'
+      ? value
+      : typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint'
+        ? String(value)
+        : value instanceof Date
+          ? value.toISOString()
+          : JSON.stringify(value);
   if (/^[=+\-@\t\r]/.test(str)) {
     str = `'${str}`;
   }

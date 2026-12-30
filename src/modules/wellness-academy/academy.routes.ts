@@ -20,6 +20,33 @@ function reqAuth(req: Request) {
   return req.auth;
 }
 
+function bodyRecord(req: Request): Record<string, unknown> {
+  return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
+}
+
+function bodyAs<T>(req: Request): T {
+  return bodyRecord(req) as unknown as T;
+}
+
+function bodyStr(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function extractRazorpayPaymentEntity(body: unknown): { order_id: string; id: string } | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const payload = (body as { payload?: unknown }).payload;
+  if (typeof payload !== 'object' || payload === null) return null;
+  const payment = (payload as { payment?: unknown }).payment;
+  if (typeof payment !== 'object' || payment === null) return null;
+  const entity = (payment as { entity?: unknown }).entity;
+  if (typeof entity !== 'object' || entity === null) return null;
+  const { order_id, id } = entity as { order_id?: unknown; id?: unknown };
+  if (typeof order_id === 'string' && order_id && typeof id === 'string' && id) {
+    return { order_id, id };
+  }
+  return null;
+}
+
 export function createAcademyAdminRouter(): Router {
   const router = Router();
   router.use(authenticate);
@@ -27,7 +54,12 @@ export function createAcademyAdminRouter(): Router {
   // Categories
   router.post('/:websiteId/categories', async (req, res, next) => {
     try {
-      const data = await academyCoursesService.createCategory(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await academyCoursesService.createCategory(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof academyCoursesService.createCategory>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Course category created', data);
     } catch (err) {
       next(err);
@@ -37,7 +69,12 @@ export function createAcademyAdminRouter(): Router {
   // Courses
   router.post('/:websiteId/courses', async (req, res, next) => {
     try {
-      const data = await academyCoursesService.createCourse(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await academyCoursesService.createCourse(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof academyCoursesService.createCourse>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Course draft created', data);
     } catch (err) {
       next(err);
@@ -59,7 +96,13 @@ export function createAcademyAdminRouter(): Router {
 
   router.patch('/:websiteId/courses/:courseId', async (req, res, next) => {
     try {
-      const data = await academyCoursesService.updateCourse(reqAuth(req), String(req.params.websiteId), String(req.params.courseId), req.body, getAuditMeta(req, res));
+      const data = await academyCoursesService.updateCourse(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.courseId),
+        bodyRecord(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Course updated', data);
     } catch (err) {
       next(err);
@@ -68,11 +111,12 @@ export function createAcademyAdminRouter(): Router {
 
   router.patch('/:websiteId/courses/:courseId/status', async (req, res, next) => {
     try {
+      const body = bodyAs<{ status: Parameters<typeof academyCoursesService.setCourseStatus>[3] }>(req);
       const data = await academyCoursesService.setCourseStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.courseId),
-        req.body.status,
+        body.status,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Course status updated', data);
@@ -84,7 +128,13 @@ export function createAcademyAdminRouter(): Router {
   // Modules & Chapters
   router.post('/:websiteId/courses/:courseId/modules', async (req, res, next) => {
     try {
-      const data = await academyCoursesService.createModule(reqAuth(req), String(req.params.websiteId), String(req.params.courseId), req.body, getAuditMeta(req, res));
+      const data = await academyCoursesService.createModule(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.courseId),
+        bodyAs<Parameters<typeof academyCoursesService.createModule>[3]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Module created', data);
     } catch (err) {
       next(err);
@@ -93,7 +143,13 @@ export function createAcademyAdminRouter(): Router {
 
   router.post('/:websiteId/modules/:moduleId/chapters', async (req, res, next) => {
     try {
-      const data = await academyCoursesService.createChapter(reqAuth(req), String(req.params.websiteId), String(req.params.moduleId), req.body, getAuditMeta(req, res));
+      const data = await academyCoursesService.createChapter(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.moduleId),
+        bodyAs<Parameters<typeof academyCoursesService.createChapter>[3]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Chapter created', data);
     } catch (err) {
       next(err);
@@ -104,16 +160,22 @@ export function createAcademyAdminRouter(): Router {
   router.post('/:websiteId/chapters/:chapterId/assets', mediaUpload.single('file'), async (req, res, next) => {
     try {
       if (!req.file) throw ApiError.validation([{ field: 'file', message: 'File is required' }]);
+      const body = bodyAs<{
+        kind?: Parameters<typeof academyCoursesService.uploadChapterAsset>[0]['kind'];
+        title?: string;
+        allowDownload?: boolean | string;
+        durationSeconds?: number | string;
+      }>(req);
       const data = await academyCoursesService.uploadChapterAsset({
         auth: reqAuth(req),
         websiteId: String(req.params.websiteId),
         chapterId: String(req.params.chapterId),
-        kind: req.body.kind ?? 'PDF',
-        title: req.body.title ?? req.file.originalname,
+        kind: body.kind ?? 'PDF',
+        title: typeof body.title === 'string' ? body.title : req.file.originalname,
         originalFileName: req.file.originalname,
         buffer: req.file.buffer,
-        allowDownload: req.body.allowDownload === 'true' || req.body.allowDownload === true,
-        durationSeconds: req.body.durationSeconds ? Number(req.body.durationSeconds) : undefined,
+        allowDownload: body.allowDownload === 'true' || body.allowDownload === true,
+        durationSeconds: body.durationSeconds ? Number(body.durationSeconds) : undefined,
         meta: getAuditMeta(req, res),
       });
       sendSuccess(res, 201, 'Course asset uploaded', data);
@@ -124,7 +186,12 @@ export function createAcademyAdminRouter(): Router {
 
   router.post('/:websiteId/chapters/:chapterId/assets/multipart/init', async (req, res, next) => {
     try {
-      const data = await academyCoursesService.initMultipartUpload(reqAuth(req), String(req.params.websiteId), String(req.params.chapterId), req.body);
+      const data = await academyCoursesService.initMultipartUpload(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.chapterId),
+        bodyAs<Parameters<typeof academyCoursesService.initMultipartUpload>[3]>(req),
+      );
       sendSuccess(res, 201, 'Multipart upload initialized', data);
     } catch (err) {
       next(err);
@@ -175,7 +242,7 @@ export function createAcademyAdminRouter(): Router {
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.enrolmentId),
-        req.body,
+        bodyAs<Parameters<typeof academyEnrolmentsService.updateEnrolmentAccess>[3]>(req),
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Enrolment access updated', data);
@@ -190,7 +257,7 @@ export function createAcademyAdminRouter(): Router {
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.purchaseId),
-        req.body,
+        bodyAs<Parameters<typeof academyEnrolmentsService.refundPurchase>[3]>(req),
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Course purchase refunded and access revoked', data);
@@ -230,11 +297,12 @@ export function createAcademyStudentRouter(): Router {
   router.post('/auth/signup', async (req, res, next) => {
     try {
       const w = res.locals.website!;
+      const body = bodyAs<Omit<Parameters<typeof academyAuthService.signup>[0], 'organizationId' | 'websiteId' | 'websiteName' | 'ipAddress' | 'userAgent'>>(req);
       const data = await academyAuthService.signup({
+        ...body,
         organizationId: w.organizationId,
         websiteId: w.id,
         websiteName: w.websiteName,
-        ...req.body,
         ipAddress: req.ip,
         userAgent: req.header('user-agent'),
       });
@@ -246,10 +314,11 @@ export function createAcademyStudentRouter(): Router {
 
   router.post('/auth/login', async (req, res, next) => {
     try {
+      const body = bodyAs<{ email: string; password: string }>(req);
       const data = await academyAuthService.login({
         websiteId: res.locals.website!.id,
-        email: req.body.email,
-        password: req.body.password,
+        email: body.email,
+        password: body.password,
         ipAddress: req.ip,
         userAgent: req.header('user-agent'),
       });
@@ -261,7 +330,8 @@ export function createAcademyStudentRouter(): Router {
 
   router.post('/auth/refresh', async (req, res, next) => {
     try {
-      const data = await academyAuthService.refresh(String(req.body.refreshToken ?? ''));
+      const body = bodyRecord(req);
+      const data = await academyAuthService.refresh(bodyStr(body.refreshToken));
       sendSuccess(res, 200, 'Token refreshed', data);
     } catch (err) {
       next(err);
@@ -297,7 +367,12 @@ export function createAcademyStudentRouter(): Router {
 
   router.patch('/auth/change-password', authenticateAcademyStudent, async (req, res, next) => {
     try {
-      const data = await academyAuthService.changePassword(req.academyAuth!.studentId, req.body.currentPassword, req.body.newPassword);
+      const body = bodyAs<{ currentPassword: string; newPassword: string }>(req);
+      const data = await academyAuthService.changePassword(
+        req.academyAuth!.studentId,
+        body.currentPassword,
+        body.newPassword,
+      );
       sendSuccess(res, 200, 'Password changed', data);
     } catch (err) {
       next(err);
@@ -343,12 +418,13 @@ export function createAcademyStudentRouter(): Router {
   router.post('/purchases', authenticateAcademyStudent, async (req, res, next) => {
     try {
       const w = res.locals.website!;
+      const body = bodyRecord(req);
       const data = await academyEnrolmentsService.createPurchase({
         organizationId: w.organizationId,
         websiteId: w.id,
         studentId: req.academyAuth!.studentId,
-        courseId: String(req.body.courseId),
-        idempotencyKey: String(req.body.idempotencyKey ?? `ap-${Date.now()}`),
+        courseId: bodyStr(body.courseId),
+        idempotencyKey: bodyStr(body.idempotencyKey, `ap-${Date.now()}`),
       });
       sendSuccess(res, 201, 'Course purchase order created', data);
     } catch (err) {
@@ -359,14 +435,15 @@ export function createAcademyStudentRouter(): Router {
   router.post('/payments/verify', authenticateAcademyStudent, async (req, res, next) => {
     try {
       const w = res.locals.website!;
+      const body = bodyRecord(req);
       const data = await academyEnrolmentsService.verifyPurchasePayment({
         organizationId: w.organizationId,
         websiteId: w.id,
         websiteName: w.websiteName,
         timezone: w.timezone,
-        providerOrderId: String(req.body.orderId),
-        providerPaymentId: String(req.body.paymentId),
-        signature: String(req.body.signature),
+        providerOrderId: bodyStr(body.orderId),
+        providerPaymentId: bodyStr(body.paymentId),
+        signature: bodyStr(body.signature),
       });
       sendSuccess(res, 200, 'Course payment verified and enrolment activated', data);
     } catch (err) {
@@ -382,8 +459,8 @@ export function createAcademyStudentRouter(): Router {
         throw ApiError.unauthorized('Invalid webhook signature', 'INVALID_WEBHOOK_SIGNATURE');
       }
       const w = res.locals.website!;
-      const entity = req.body?.payload?.payment?.entity;
-      if (entity?.order_id && entity?.id) {
+      const entity = extractRazorpayPaymentEntity(req.body);
+      if (entity) {
         await academyEnrolmentsService.verifyPurchasePayment({
           organizationId: w.organizationId,
           websiteId: w.id,
@@ -455,7 +532,11 @@ export function createAcademyStudentRouter(): Router {
 
   router.post('/progress', authenticateAcademyStudent, async (req, res, next) => {
     try {
-      const data = await academyEnrolmentsService.updateProgress(res.locals.website!.id, req.academyAuth!.studentId, req.body);
+      const data = await academyEnrolmentsService.updateProgress(
+        res.locals.website!.id,
+        req.academyAuth!.studentId,
+        bodyAs<Parameters<typeof academyEnrolmentsService.updateProgress>[2]>(req),
+      );
       sendSuccess(res, 200, 'Progress updated', data);
     } catch (err) {
       next(err);

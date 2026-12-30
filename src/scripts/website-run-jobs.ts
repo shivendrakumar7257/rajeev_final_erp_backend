@@ -6,7 +6,7 @@ async function main() {
   const orgs = await prisma.organization.findMany({ select: { id: true, name: true } });
   for (const org of orgs) {
     const res = await websiteJobsService.runAll(org.id, dryRun);
-    console.log(JSON.stringify({ organizationId: org.id, dryRun, results: res }, null, 2));
+    process.stdout.write(`${JSON.stringify({ organizationId: org.id, dryRun, results: res }, null, 2)}\n`);
   }
 }
 

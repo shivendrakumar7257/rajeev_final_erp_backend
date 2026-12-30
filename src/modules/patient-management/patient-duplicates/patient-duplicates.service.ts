@@ -176,7 +176,7 @@ export class PatientDuplicatesService {
 
       if (reasons.length === 0) continue;
 
-      let matchType: PatientDuplicateMatchType = 'NO_MATCH';
+      let matchType: PatientDuplicateMatchType;
       if (isUhidMatch || isIdMatch) {
         matchType = 'EXACT_IDENTIFIER_MATCH';
       } else if (nameSim >= 0.85 && (isDobMatch || (isMobileMatch && isEmailMatch))) {

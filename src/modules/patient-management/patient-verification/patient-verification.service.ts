@@ -89,8 +89,8 @@ export class PatientVerificationService {
     const cooldownUntil = new Date(now.getTime() + config.otpCooldownSeconds * 1000);
 
     // Attempt real delivery via configured provider (never fakes success)
-    let deliveryStatus: 'SENT' | 'PROVIDER_UNAVAILABLE' | 'FAILED' = 'PROVIDER_UNAVAILABLE';
-    let providerRef: string | null = null;
+    let deliveryStatus: 'SENT' | 'PROVIDER_UNAVAILABLE' | 'FAILED';
+    let providerRef: string | null;
     const messageBody = `Your Dr. Rajeev's Abhi Healthcare verification code is ${otp}. Valid for ${Math.round(config.otpExpirySeconds / 60)} minutes. Do not share this code.`;
 
     if (input.channel === 'EMAIL') {

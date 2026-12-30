@@ -80,21 +80,23 @@ export interface PatientMessagingProvider {
 const unconfiguredSmsProvider: PatientMessagingProvider = {
   channel: 'SMS',
   isAvailable: false,
-  sendMessage: async () => ({
-    delivered: false,
-    providerStatus: 'PROVIDER_UNAVAILABLE',
-    sanitizedReason: 'SMS_PROVIDER_NOT_CONFIGURED',
-  }),
+  sendMessage: () =>
+    Promise.resolve({
+      delivered: false,
+      providerStatus: 'PROVIDER_UNAVAILABLE',
+      sanitizedReason: 'SMS_PROVIDER_NOT_CONFIGURED',
+    }),
 };
 
 const unconfiguredWhatsappProvider: PatientMessagingProvider = {
   channel: 'WHATSAPP',
   isAvailable: false,
-  sendMessage: async () => ({
-    delivered: false,
-    providerStatus: 'PROVIDER_UNAVAILABLE',
-    sanitizedReason: 'WHATSAPP_PROVIDER_NOT_CONFIGURED',
-  }),
+  sendMessage: () =>
+    Promise.resolve({
+      delivered: false,
+      providerStatus: 'PROVIDER_UNAVAILABLE',
+      sanitizedReason: 'WHATSAPP_PROVIDER_NOT_CONFIGURED',
+    }),
 };
 
 /**

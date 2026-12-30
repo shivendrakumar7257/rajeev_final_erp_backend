@@ -1,4 +1,4 @@
-import type { AppointmentBookingSource, DoctorConsultationMode } from '@prisma/client';
+import type { DoctorConsultationMode } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { Router as ExpressRouter } from 'express';
 import { z } from 'zod';
@@ -154,9 +154,12 @@ patientPortalRouter.post(
 
 patientPortalRouter.post('/auth/refresh', async (req, res, next) => {
   try {
+    const cookies = req.cookies as Record<string, unknown> | undefined;
+    const cookieToken = cookies?.[env.PORTAL_COOKIE_NAME];
+    const body = req.body as Record<string, unknown> | undefined;
     const rawToken =
-      (req.cookies?.[env.PORTAL_COOKIE_NAME] as string | undefined) ??
-      (typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : '');
+      (typeof cookieToken === 'string' ? cookieToken : undefined) ??
+      (typeof body?.refreshToken === 'string' ? body.refreshToken : '');
     const rotated = await portalAuthService.rotateRefreshToken(rawToken, getMeta(req, res));
     setPortalRefreshCookie(res, rotated.refreshToken);
     sendSuccess(res, 200, 'Patient portal token refreshed', {
@@ -601,7 +604,7 @@ patientPortalRouter.post(
           doctorId: b.doctorId,
           consultationTypeId: b.consultationTypeId,
           consultationMode: b.consultationMode,
-          bookingSource: 'PATIENT_PORTAL' as AppointmentBookingSource,
+          bookingSource: 'PATIENT_PORTAL',
           appointmentDate: b.appointmentDate,
           slotId: b.slotId,
           startAt: b.startAt,
@@ -784,7 +787,7 @@ patientPortalRouter.get('/prescriptions/:id/pdf', validate({ params: z.object({ 
       dietAdvice: rx.dietAdvice,
       lifestyleAdvice: rx.lifestyleAdvice,
       precautions: rx.precautions,
-      status: rx.status as 'SIGNED' | 'AMENDED',
+      status: rx.status,
       verificationCode: rx.prescriptionNumber,
     });
     res.setHeader('Content-Type', 'application/pdf');

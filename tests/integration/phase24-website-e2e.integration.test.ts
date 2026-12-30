@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { disconnectDatabase as DisconnectDatabaseFn, prisma as PrismaInstance } from '../../src/config/database.js';
+import type { paymentGateway as PaymentGatewayInstance } from '../../src/modules/billing-management/payment-gateway.provider.js';
+import type { generatePortalAccessToken as GeneratePortalAccessTokenFn } from '../../src/modules/patient-portal/portal-security/portal-token.js';
+import type { hashPassword as HashPasswordFn } from '../../src/utils/password.js';
+import type { generateAccessToken as GenerateAccessTokenFn } from '../../src/utils/token.js';
 import { assertConnectedToTestDatabase } from '../helpers/test-db-guard.js';
 
 const TEST_DB_URL = process.env.TEST_DATABASE_URL;
@@ -24,12 +29,12 @@ const describeDb = HAS_SAFE_TEST_DB ? describe : describe.skip;
 
 describeDb('Phase 24 — Multi-Website Hub, Content, Medicine Store & Wellness Academy E2E', () => {
   let app: Express;
-  let prisma: typeof import('../../src/config/database.js').prisma;
-  let disconnectDatabase: typeof import('../../src/config/database.js').disconnectDatabase;
-  let paymentGateway: typeof import('../../src/modules/billing-management/payment-gateway.provider.js').paymentGateway;
-  let hashPassword: typeof import('../../src/utils/password.js').hashPassword;
-  let generateAccessToken: typeof import('../../src/utils/token.js').generateAccessToken;
-  let generatePortalAccessToken: typeof import('../../src/modules/patient-portal/portal-security/portal-token.js').generatePortalAccessToken;
+  let prisma: typeof PrismaInstance;
+  let disconnectDatabase: typeof DisconnectDatabaseFn;
+  let paymentGateway: typeof PaymentGatewayInstance;
+  let hashPassword: typeof HashPasswordFn;
+  let generateAccessToken: typeof GenerateAccessTokenFn;
+  let generatePortalAccessToken: typeof GeneratePortalAccessTokenFn;
 
   const suffix = crypto.randomBytes(4).toString('hex');
   const validPdfBuffer = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n');
@@ -42,15 +47,14 @@ describeDb('Phase 24 — Multi-Website Hub, Content, Medicine Store & Wellness A
   let academyAdminToken = '';
 
   let clinicWebsiteId = '';
-  let clinicCode = `DRWC-${suffix.toUpperCase()}`;
+  const clinicCode = `DRWC-${suffix.toUpperCase()}`;
   let storeWebsiteId = '';
-  let storeCode = `DRWM-${suffix.toUpperCase()}`;
+  const storeCode = `DRWM-${suffix.toUpperCase()}`;
   let academyWebsiteId = '';
-  let academyCode = `DRWA-${suffix.toUpperCase()}`;
+  const academyCode = `DRWA-${suffix.toUpperCase()}`;
   let autoimmuneWebsiteId = '';
-  let autoimmuneCode = `DRWAI-${suffix.toUpperCase()}`;
-  let autismWebsiteId = '';
-  let autismCode = `DRWAU-${suffix.toUpperCase()}`;
+  const autoimmuneCode = `DRWAI-${suffix.toUpperCase()}`;
+  const autismCode = `DRWAU-${suffix.toUpperCase()}`;
 
   let storeCustomerToken = '';
   let storeGuestToken = '';
@@ -59,7 +63,7 @@ describeDb('Phase 24 — Multi-Website Hub, Content, Medicine Store & Wellness A
   let expiredProductId = '';
   let storeOrderId = '';
   let storeGwOrderId = '';
-  let storePayId = `pay_store_${suffix}`;
+  const storePayId = `pay_store_${suffix}`;
 
   let academyStudent1Token = '';
   let academyStudent2Token = '';
@@ -99,10 +103,10 @@ describeDb('Phase 24 — Multi-Website Hub, Content, Medicine Store & Wellness A
       providerName: 'TEST_ADAPTER',
       isEnabled: true,
       keyIdPublic: 'rzp_test_synthetic',
-      async createOrder(input) {
+      createOrder(input) {
         const orderId = `order_test_${crypto.randomBytes(6).toString('hex')}`;
         fakePayments.set(orderId, { orderId, amountPaise: input.amountPaise, currency: input.currency });
-        return { providerOrderId: orderId, amountPaise: input.amountPaise, currency: input.currency, status: 'created' };
+        return Promise.resolve({ providerOrderId: orderId, amountPaise: input.amountPaise, currency: input.currency, status: 'created' });
       },
       verifyCheckoutSignature(params) {
         return params.signature === `valid_sig_${params.orderId}_${params.paymentId}`;
@@ -110,26 +114,26 @@ describeDb('Phase 24 — Multi-Website Hub, Content, Medicine Store & Wellness A
       verifyWebhookSignature(_rawBody, signature) {
         return signature === 'valid_webhook_sig';
       },
-      async fetchPayment(providerPaymentId) {
+      fetchPayment(providerPaymentId) {
         const matched = [...fakePayments.entries()].find(([oid]) => providerPaymentId.includes(oid) || true);
         const rec = fakePayments.get(storeGwOrderId && providerPaymentId === storePayId ? storeGwOrderId : academyGwOrderId) ?? matched?.[1];
-        if (!rec) throw new Error('Fake payment order missing');
-        return {
+        if (!rec) return Promise.reject(new Error('Fake payment order missing'));
+        return Promise.resolve({
           providerPaymentId,
           providerOrderId: rec.orderId,
           amountPaise: rec.amountPaise,
           currency: rec.currency,
-          status: 'captured',
+          status: 'captured' as const,
           method: 'upi',
-        };
+        });
       },
-      async createRefund(params) {
-        return {
+      createRefund(params) {
+        return Promise.resolve({
           providerRefundId: `rfnd_test_${crypto.randomBytes(5).toString('hex')}`,
           providerPaymentId: params.providerPaymentId,
           amountPaise: params.amountPaise,
-          status: 'processed',
-        };
+          status: 'processed' as const,
+        });
       },
     };
 
@@ -216,7 +220,6 @@ describeDb('Phase 24 — Multi-Website Hub, Content, Medicine Store & Wellness A
 
     const w5 = await create({ websiteCode: autismCode, websiteName: 'Autism Awareness', websiteType: 'AWARENESS', primaryDomain: `autism-${suffix}.test` });
     expect(w5.status).toBe(201);
-    autismWebsiteId = w5.body.data.id;
 
     // Assign scoped admins
     const clinicAdm = await prisma.user.findUniqueOrThrow({ where: { email: `clinic-adm-${suffix}@test.local` } });

@@ -241,7 +241,7 @@ export class PrescriptionsService {
           prescriptionId,
           version: signed.version,
           status: 'SIGNED',
-          snapshot: this.format(signed) as unknown as Prisma.InputJsonValue,
+          snapshot: this.format(signed),
           actorId: auth.userId,
         },
       });
@@ -350,7 +350,7 @@ export class PrescriptionsService {
           prescriptionId,
           version: amended.version,
           status: 'AMENDED',
-          snapshot: this.format(amended) as unknown as Prisma.InputJsonValue,
+          snapshot: this.format(amended),
           reason: input.amendmentReason.trim(),
           actorId: auth.userId,
         },

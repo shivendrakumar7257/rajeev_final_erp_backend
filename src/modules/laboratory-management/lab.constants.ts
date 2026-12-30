@@ -100,7 +100,16 @@ export function isPrismaUniqueError(err: unknown): boolean {
 }
 
 export function csvCell(value: unknown): string {
-  const s = value === null || value === undefined ? '' : String(value);
+  const s =
+    value === null || value === undefined
+      ? ''
+      : typeof value === 'string'
+        ? value
+        : typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint'
+          ? String(value)
+          : value instanceof Date
+            ? value.toISOString()
+            : JSON.stringify(value);
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return `"${safe.replace(/"/g, '""')}"`;
 }

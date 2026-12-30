@@ -2,7 +2,14 @@ import crypto from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { PaymentGatewayProvider } from '../../src/modules/billing-management/payment-gateway.provider.js';
+import type { disconnectDatabase as DisconnectDatabaseFn, prisma as PrismaInstance } from '../../src/config/database.js';
+import type { appointmentsService as AppointmentsServiceInstance } from '../../src/modules/appointment-management/appointments.service.js';
+import type { billingInvoicesService as BillingInvoicesServiceInstance } from '../../src/modules/billing-management/billing-invoices.service.js';
+import type { billingPaymentsService as BillingPaymentsServiceInstance } from '../../src/modules/billing-management/billing-payments.service.js';
+import type { PaymentGatewayProvider, paymentGateway as PaymentGatewayInstance } from '../../src/modules/billing-management/payment-gateway.provider.js';
+import type { communicationOutboxService as CommunicationOutboxServiceInstance } from '../../src/modules/communication-management/communication-outbox.service.js';
+import type { communicationProviders as CommunicationProvidersInstance } from '../../src/modules/communication-management/communication.providers.js';
+import type { doctorIntegrations as DoctorIntegrationsInstance } from '../../src/modules/doctor-management/integrations/doctor-integrations.registry.js';
 import { assertConnectedToTestDatabase } from '../helpers/test-db-guard.js';
 
 const TEST_DB_URL = process.env.TEST_DATABASE_URL;
@@ -26,15 +33,15 @@ const describeDb = HAS_SAFE_TEST_DB ? describe : describe.skip;
 
 describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Integration & E2E Tests', () => {
   let app: Express;
-  let prisma: typeof import('../../src/config/database.js').prisma;
-  let disconnectDatabase: typeof import('../../src/config/database.js').disconnectDatabase;
-  let paymentGateway: typeof import('../../src/modules/billing-management/payment-gateway.provider.js').paymentGateway;
-  let communicationProviders: typeof import('../../src/modules/communication-management/communication.providers.js').communicationProviders;
-  let communicationOutboxService: typeof import('../../src/modules/communication-management/communication-outbox.service.js').communicationOutboxService;
-  let appointmentsService: typeof import('../../src/modules/appointment-management/appointments.service.js').appointmentsService;
-  let billingPaymentsService: typeof import('../../src/modules/billing-management/billing-payments.service.js').billingPaymentsService;
-  let billingInvoicesService: typeof import('../../src/modules/billing-management/billing-invoices.service.js').billingInvoicesService;
-  let doctorIntegrations: typeof import('../../src/modules/doctor-management/integrations/doctor-integrations.registry.js').doctorIntegrations;
+  let prisma: typeof PrismaInstance;
+  let disconnectDatabase: typeof DisconnectDatabaseFn;
+  let paymentGateway: typeof PaymentGatewayInstance;
+  let communicationProviders: typeof CommunicationProvidersInstance;
+  let communicationOutboxService: typeof CommunicationOutboxServiceInstance;
+  let appointmentsService: typeof AppointmentsServiceInstance;
+  let billingPaymentsService: typeof BillingPaymentsServiceInstance;
+  let billingInvoicesService: typeof BillingInvoicesServiceInstance;
+  let doctorIntegrations: typeof DoctorIntegrationsInstance;
 
   let orgId = '';
   let branchDelhiId = '';
@@ -47,9 +54,6 @@ describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Int
   let receptionistProfileId = '';
   let approverUserId = '';
   let approverToken = '';
-  let doctorUserId = '';
-  let doctorToken = '';
-  let doctorEmpId = '';
   let doctorId = '';
   let consultationTypeId = '';
   let patientRahulId = '';
@@ -71,10 +75,10 @@ describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Int
     providerName: 'TEST_ADAPTER',
     isEnabled: true,
     keyIdPublic: 'rzp_test_mock_key',
-    async createOrder(input) {
+    createOrder(input) {
       const id = `order_test_${crypto.randomBytes(6).toString('hex')}`;
       paidOrders.set(id, { amountPaise: input.amountPaise, currency: input.currency, paymentId: `pay_${crypto.randomBytes(6).toString('hex')}`, status: 'captured' });
-      return { providerOrderId: id, amountPaise: input.amountPaise, currency: input.currency, status: 'created' };
+      return Promise.resolve({ providerOrderId: id, amountPaise: input.amountPaise, currency: input.currency, status: 'created' });
     },
     verifyCheckoutSignature({ orderId, paymentId, signature }) {
       const expected = crypto.createHmac('sha256', 'test_secret').update(`${orderId}|${paymentId}`).digest('hex');
@@ -84,21 +88,21 @@ describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Int
       const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
       return signature === expected;
     },
-    async fetchPayment(providerPaymentId) {
+    fetchPayment(providerPaymentId) {
       for (const [orderId, data] of paidOrders.entries()) {
         if (data.paymentId === providerPaymentId) {
-          return { providerPaymentId, providerOrderId: orderId, amountPaise: data.amountPaise, currency: data.currency, status: 'captured' };
+          return Promise.resolve({ providerPaymentId, providerOrderId: orderId, amountPaise: data.amountPaise, currency: data.currency, status: 'captured' as const });
         }
       }
-      return { providerPaymentId, providerOrderId: 'unknown', amountPaise: 0, currency: 'INR', status: 'failed' };
+      return Promise.resolve({ providerPaymentId, providerOrderId: 'unknown', amountPaise: 0, currency: 'INR', status: 'failed' as const });
     },
-    async createRefund(params) {
-      return {
+    createRefund(params) {
+      return Promise.resolve({
         providerRefundId: `rfnd_${crypto.randomBytes(6).toString('hex')}`,
         providerPaymentId: params.providerPaymentId,
         amountPaise: params.amountPaise,
-        status: 'processed',
-      };
+        status: 'processed' as const,
+      });
     },
   };
 
@@ -180,12 +184,10 @@ describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Int
     superAdminUserId = sa.id;
     receptionistUserId = recUser.id;
     approverUserId = appUser.id;
-    doctorUserId = docUser.id;
 
     superAdminToken = await issueToken(sa.id);
     receptionistToken = await issueToken(recUser.id);
     approverToken = await issueToken(appUser.id);
-    doctorToken = await issueToken(docUser.id);
 
     const makeBranch = (code: string, name: string) =>
       prisma.branch.create({
@@ -259,7 +261,6 @@ describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Int
     const empRec = await makeEmp(recUser.id, `EMP-REC-${testSuffix}`, 'fp-rec');
     const empDoc = await makeEmp(docUser.id, `EMP-DOC-${testSuffix}`, 'fp-doc');
     receptionistEmpId = empRec.id;
-    doctorEmpId = empDoc.id;
 
     // Create Doctor Profile & Consultation Type & Fee (INR 1,000, advance INR 300)
     const doc = await prisma.doctorProfile.create({
@@ -719,7 +720,7 @@ describeDb('Phases 18–21 — Complete Multi-Module Clinical ERP PostgreSQL Int
     communicationProviders.whatsapp = {
       isEnabled: true,
       providerName: 'MOCK_FAIL_WA',
-      sendTemplate: async () => ({ submitted: false, providerStatus: 'FAILED', providerName: 'MOCK_FAIL_WA', sanitizedError: 'MOCK_OUTAGE' }),
+      sendTemplate: () => Promise.resolve({ submitted: false, providerStatus: 'FAILED', providerName: 'MOCK_FAIL_WA', sanitizedError: 'MOCK_OUTAGE' }),
       verifyWebhookChallenge: () => null,
       verifyWebhookSignature: () => false,
     };

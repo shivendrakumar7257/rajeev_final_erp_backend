@@ -29,7 +29,7 @@ export const corsOptions: CorsOptions = {
     );
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
     'Content-Type',
     'Authorization',
@@ -38,6 +38,7 @@ export const corsOptions: CorsOptions = {
     'X-Website-Code',
     'X-Website-Api-Key',
     'X-Guest-Token',
+    'Idempotency-Key',
     'X-Idempotency-Key',
     env.CSRF_HEADER_NAME,
   ],

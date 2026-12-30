@@ -131,7 +131,7 @@ export class RazorpayPaymentProvider implements PaymentGatewayProvider {
       providerOrderId: String(pay.order_id ?? ''),
       amountPaise: Number(pay.amount),
       currency: String(pay.currency),
-      status: pay.status as ProviderPaymentDetails['status'],
+      status: pay.status,
       method: pay.method,
     };
   }

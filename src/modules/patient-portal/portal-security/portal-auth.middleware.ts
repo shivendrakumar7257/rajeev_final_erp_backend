@@ -12,14 +12,6 @@ export interface PortalAuthContext {
   tokenId: string;
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      portalAuth?: PortalAuthContext;
-    }
-  }
-}
-
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**

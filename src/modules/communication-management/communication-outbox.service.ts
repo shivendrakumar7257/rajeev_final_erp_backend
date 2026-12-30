@@ -1,4 +1,4 @@
-import type { CommunicationChannel, Prisma } from '@prisma/client';
+import type { CommunicationChannel } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { maskEmail, maskPhoneNumber } from '../patient-management/patient.constants.js';
@@ -64,7 +64,7 @@ export class CommunicationOutboxService {
         subject: input.subject ?? null,
         renderedText: input.renderedText,
         renderedHtml: input.renderedHtml ?? null,
-        variables: (input.variables ?? {}) as Prisma.InputJsonValue,
+        variables: (input.variables ?? {}),
         status: 'QUEUED',
         maxAttempts: input.maxAttempts ?? env.COMMUNICATION_MAX_RETRIES,
         scheduledFor: input.scheduledFor ?? new Date(),

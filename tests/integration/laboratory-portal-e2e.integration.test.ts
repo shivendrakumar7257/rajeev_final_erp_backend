@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { disconnectDatabase as DisconnectDatabaseFn, prisma as PrismaInstance } from '../../src/config/database.js';
+import type { doctorIntegrations as DoctorIntegrationsInstance } from '../../src/modules/doctor-management/integrations/doctor-integrations.registry.js';
+import type { generatePortalAccessToken as GeneratePortalAccessTokenFn } from '../../src/modules/patient-portal/portal-security/portal-token.js';
+import type { hashPassword as HashPasswordFn } from '../../src/utils/password.js';
+import type { generateAccessToken as GenerateAccessTokenFn } from '../../src/utils/token.js';
 import { assertConnectedToTestDatabase } from '../helpers/test-db-guard.js';
 
 const TEST_DB_URL = process.env.TEST_DATABASE_URL;
@@ -24,12 +29,12 @@ const describeDb = HAS_SAFE_TEST_DB ? describe : describe.skip;
 
 describeDb('Phase 22, 23 & 25 — Laboratory Management, Patient Portal & Cross-Module E2E Integration Tests', () => {
   let app: Express;
-  let prisma: typeof import('../../src/config/database.js').prisma;
-  let disconnectDatabase: typeof import('../../src/config/database.js').disconnectDatabase;
-  let doctorIntegrations: typeof import('../../src/modules/doctor-management/integrations/doctor-integrations.registry.js').doctorIntegrations;
-  let hashPassword: typeof import('../../src/utils/password.js').hashPassword;
-  let generateAccessToken: typeof import('../../src/utils/token.js').generateAccessToken;
-  let generatePortalAccessToken: typeof import('../../src/modules/patient-portal/portal-security/portal-token.js').generatePortalAccessToken;
+  let prisma: typeof PrismaInstance;
+  let disconnectDatabase: typeof DisconnectDatabaseFn;
+  let doctorIntegrations: typeof DoctorIntegrationsInstance;
+  let hashPassword: typeof HashPasswordFn;
+  let generateAccessToken: typeof GenerateAccessTokenFn;
+  let generatePortalAccessToken: typeof GeneratePortalAccessTokenFn;
 
   const suffix = crypto.randomBytes(4).toString('hex');
   let orgId = '';

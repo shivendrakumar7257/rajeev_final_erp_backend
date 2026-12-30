@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
@@ -105,7 +104,7 @@ patientAllergiesNestedRouter.post(
           },
         });
         await tx.patientAllergyVersion.create({
-          data: { allergyId: row.id, version: 1, snapshot: row as unknown as Prisma.InputJsonValue, reason: 'Initial allergy entry', changedBy: auth.userId },
+          data: { allergyId: row.id, version: 1, snapshot: row, reason: 'Initial allergy entry', changedBy: auth.userId },
         });
         await auditService.record({
           organizationId: auth.organizationId,
@@ -180,7 +179,7 @@ patientAllergiesNestedRouter.patch(
           },
         });
         await tx.patientAllergyVersion.create({
-          data: { allergyId, version: fresh.version, snapshot: fresh as unknown as Prisma.InputJsonValue, reason: body.reason as string, changedBy: auth.userId },
+          data: { allergyId, version: fresh.version, snapshot: fresh, reason: body.reason as string, changedBy: auth.userId },
         });
         await auditService.record({
           organizationId: auth.organizationId,

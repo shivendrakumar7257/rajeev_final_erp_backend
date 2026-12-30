@@ -6,7 +6,6 @@ import type { Express } from 'express';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { createApp as CreateAppFn } from '../../src/app.js';
 import type {
   disconnectDatabase as DisconnectDatabaseFn,
   prisma as PrismaClientInstance,
@@ -54,7 +53,6 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
   let superAdminUserId = '';
   let superAdminToken = '';
   let otherOrgSuperToken = '';
-  let hrUserId = '';
   let hrToken = '';
   let doctorUserId = '';
   let doctorToken = '';
@@ -79,12 +77,9 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
   let scheduleId = '';
   let generatedSlotId = '';
   let encounterId = '';
-  let encounter2Id = '';
   let prescriptionId = '';
   let investigationId = '';
   let investigationItemId = '';
-  let followUpId = '';
-  let templateId = '';
   let pngBuffer: Buffer;
   let pdfBuffer: Buffer;
 
@@ -320,7 +315,6 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
 
     const hr = await makeEmployee(orgId, sa.id, 'HR Staff Synthetic', `EMP-HR-${runTag}`, '1003');
     hrEmpId = hr.emp.id;
-    hrUserId = hr.user.id;
     hrToken = await makeToken(hr.user.id);
 
     // Module head assignment for HR staff — must NOT grant clinical privileges!
@@ -916,18 +910,21 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
     // Register isolated test adapter strictly for testing
     doctorIntegrations.patient = {
       isAvailable: true,
-      getPatientById: async (organizationId, patientId) =>
-        organizationId === orgId && patientId === syntheticPatientId
-          ? {
-              patientId: syntheticPatientId,
-              uhid: 'UHID-TEST-0001',
-              fullName: 'Synthetic Patient One',
-              ageYears: 32,
-              gender: 'FEMALE',
-              organizationId: orgId,
-            }
-          : null,
-      verifyCareRelationship: async (_o, doc, pat) => doc === doctorId && pat === syntheticPatientId,
+      getPatientById: (organizationId, patientId) =>
+        Promise.resolve(
+          organizationId === orgId && patientId === syntheticPatientId
+            ? {
+                patientId: syntheticPatientId,
+                uhid: 'UHID-TEST-0001',
+                fullName: 'Synthetic Patient One',
+                ageYears: 32,
+                gender: 'FEMALE',
+                organizationId: orgId,
+              }
+            : null,
+        ),
+      verifyCareRelationship: (_o, doc, pat) =>
+        Promise.resolve(doc === doctorId && pat === syntheticPatientId),
     };
 
     const enc = await request(app)
@@ -936,7 +933,6 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
       .send({ branchId: branchAId, patientId: syntheticPatientId, consultationTypeId: consultTypeNewId });
     expect(enc.status).toBe(201);
     encounterId = enc.body.data.id;
-    encounter2Id = enc.body.data.id;
     expect(enc.body.data.encounterNumber).toMatch(/^ENC-\d{4}-\d{6}$/);
 
     // Doctor 2 cannot view Doctor 1's encounter
@@ -1103,7 +1099,6 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
         followUpReason: 'Routine reassessment',
       });
     expect(fu.status).toBe(201);
-    followUpId = fu.body.data.id;
 
     const tpl = await request(app)
       .post('/api/v1/doctor-templates')
@@ -1115,7 +1110,6 @@ describeDb('Doctor Management Module — PostgreSQL Integration & Concurrency Te
         sections: [{ key: 'physicalGenerals', label: 'Physical Generals' }],
       });
     expect(tpl.status).toBe(201);
-    templateId = tpl.body.data.id;
 
     // Queue enqueue -> call -> start (assigned doctor) -> complete
     const q = await request(app)

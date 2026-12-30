@@ -13,7 +13,12 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['eslint.config.mjs', 'vitest.config.ts', 'prisma.config.ts'],
+          allowDefaultProject: [
+            'eslint.config.mjs',
+            'vitest.config.ts',
+            'prisma.config.ts',
+            'deploy/ecosystem.config.cjs',
+          ],
         },
         tsconfigRootDir: import.meta.dirname,
       },
@@ -54,5 +59,20 @@ export default tseslint.config(
   {
     files: ['eslint.config.mjs', 'vitest.config.ts', 'prisma.config.ts'],
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    files: ['deploy/ecosystem.config.cjs'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: {
+        module: 'readonly',
+        require: 'readonly',
+        exports: 'writable',
+        process: 'readonly',
+        __dirname: 'readonly',
+        __filename: 'readonly',
+      },
+    },
   },
 );

@@ -242,7 +242,7 @@ export class PatientRegistrationService {
     let createdPatient: Prisma.PatientGetPayload<{
       include: { registrationBranch: { select: { id: true; branchCode: true; branchName: true } } };
     }>;
-    let idempotentReplay = false;
+    let idempotentReplay: boolean;
 
     try {
       const txResult = await prisma.$transaction(async (tx) => {
@@ -459,7 +459,7 @@ export class PatientRegistrationService {
               patientBId: bId,
               matchType: cand.matchType,
               matchScore: cand.matchScore,
-              matchReasons: cand.matchReasons as Prisma.InputJsonValue,
+              matchReasons: cand.matchReasons,
               reviewStatus: 'PENDING',
             },
             update: {},

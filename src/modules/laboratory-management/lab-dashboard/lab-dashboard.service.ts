@@ -230,7 +230,16 @@ export class LabDashboardService {
       const headers = rows.length > 0 ? Object.keys(rows[0]!) : ['status'];
       ws.addRow(headers);
       for (const r of rows) {
-        ws.addRow(headers.map((h) => (r[h] === null || r[h] === undefined ? '' : String(r[h]))));
+        ws.addRow(
+          headers.map((h) => {
+            const v = r[h];
+            if (v === null || v === undefined) return '';
+            if (typeof v === 'string') return v;
+            if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint') return String(v);
+            if (v instanceof Date) return v.toISOString();
+            return JSON.stringify(v);
+          }),
+        );
       }
       const buf = Buffer.from(await wb.xlsx.writeBuffer());
       return { buffer: buf, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', fileName: `lab-${reportType}.xlsx` };
@@ -239,7 +248,19 @@ export class LabDashboardService {
     const pdfRows = rows.slice(0, 40).map((r, i) => ({
       label: `#${i + 1}`,
       value: Object.entries(r)
-        .map(([k, v]) => `${k}: ${String(v ?? '')}`)
+        .map(([k, v]) => {
+          const text =
+            v === null || v === undefined
+              ? ''
+              : typeof v === 'string'
+                ? v
+                : typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint'
+                  ? String(v)
+                  : v instanceof Date
+                    ? v.toISOString()
+                    : JSON.stringify(v);
+          return `${k}: ${text}`;
+        })
         .join(' | '),
     }));
     const org = await prisma.organization.findUnique({ where: { id: auth.organizationId }, select: { name: true } });

@@ -58,7 +58,7 @@ export class StoreBulkImportService {
 
     const headers: Record<number, keyof BulkImportParsedRow> = {};
     sheet.getRow(1).eachCell((cell, colNumber) => {
-      const key = String(cell.value ?? '').trim().toLowerCase();
+      const key = cell.text.trim().toLowerCase();
       const mapped = HEADER_MAP[key];
       if (mapped) headers[colNumber] = mapped;
     });
@@ -187,7 +187,7 @@ export class StoreBulkImportService {
 
       preparedRows.push({
         rowNumber: row.rowNumber,
-        rawData: { ...row, resolvedSku: sku } as unknown as Prisma.InputJsonValue,
+        rawData: { ...row, resolvedSku: sku },
         status,
         errors,
         warnings,

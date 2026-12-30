@@ -362,7 +362,7 @@ async function runDoctorReport(
 export const doctorReportsRouter = Router();
 doctorReportsRouter.use(authenticate, requireOnboardedUser);
 
-doctorReportsRouter.get('/catalog', async (_req, res) => {
+doctorReportsRouter.get('/catalog', (_req, res) => {
   sendSuccess(res, 200, 'Doctor report catalog fetched', { reports: DOCTOR_REPORT_CATALOG });
 });
 

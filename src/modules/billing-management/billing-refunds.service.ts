@@ -285,7 +285,7 @@ export class BillingRefundsService {
         await receptionSessionsService.recordCashOrDigitalMovement(tx, {
           organizationId: auth.organizationId,
           sessionId: pre.counterSessionId,
-          mode: pre.refundMethod === 'WAIVER' ? 'OTHER_APPROVED_MODE' : (pre.refundMethod as never),
+          mode: pre.refundMethod === 'WAIVER' ? 'OTHER_APPROVED_MODE' : (pre.refundMethod),
           kind: 'REFUND',
           amount,
           referenceType: 'Refund',

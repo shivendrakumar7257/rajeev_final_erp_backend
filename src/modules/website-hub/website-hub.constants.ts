@@ -167,7 +167,16 @@ export function validateSafeExternalUrl(raw: string | undefined | null): string 
 }
 
 export function csvEscapeFormulaSafe(val: unknown): string {
-  const s = String(val ?? '');
+  const s =
+    val === null || val === undefined
+      ? ''
+      : typeof val === 'string'
+        ? val
+        : typeof val === 'number' || typeof val === 'boolean' || typeof val === 'bigint'
+          ? String(val)
+          : val instanceof Date
+            ? val.toISOString()
+            : JSON.stringify(val);
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   if (/[",\n\r]/.test(safe)) {
     return `"${safe.replace(/"/g, '""')}"`;

@@ -363,7 +363,7 @@ export class BillingInvoicesService {
     await billingAccessService.assertCapability(auth, 'BILLING_DISCOUNT_REQUEST', 'WRITE', inv.branchId);
 
     const val = money(input.requestedValue);
-    let calc = toDecimal(0);
+    let calc: Prisma.Decimal;
     if (input.discountType === 'PERCENTAGE') {
       if (val.lt(0) || val.gt(100)) {
         throw ApiError.validation([{ field: 'requestedValue', message: 'Percentage must be between 0 and 100' }]);

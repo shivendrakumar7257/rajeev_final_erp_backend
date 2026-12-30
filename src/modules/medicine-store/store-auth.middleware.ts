@@ -11,15 +11,6 @@ export interface StoreCustomerAuthContext {
   tokenId: string;
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      storeAuth?: StoreCustomerAuthContext;
-      storeGuestSessionId?: string;
-    }
-  }
-}
-
 /**
  * Authenticates ONLY Medicine Store customer tokens.
  * NEVER sets req.auth or req.portalAuth — strictly prevents cross-app access!

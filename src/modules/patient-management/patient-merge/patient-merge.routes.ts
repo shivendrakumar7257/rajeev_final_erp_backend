@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../../config/database.js';
@@ -157,8 +156,8 @@ patientMergeRouter.post(
             sourcePatientId: source.id,
             targetPatientId: target.id,
             reason: body.reason,
-            impactPreview: impactPreview as Prisma.InputJsonValue,
-            conflictFlags: conflictFlags as Prisma.InputJsonValue,
+            impactPreview: impactPreview,
+            conflictFlags: conflictFlags,
             status: 'PENDING',
             requestedBy: auth.userId,
           },

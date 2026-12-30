@@ -1,5 +1,5 @@
 import type { LabBookingSource, LabOrderStatus, LabPriority } from '@prisma/client';
-import { Prisma } from '@prisma/client';
+import { type Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { ApiError } from '../../../utils/apiError.js';
 import type { AdminAuthorizationContext, RequestAuditMeta } from '../../admins/admin.types.js';

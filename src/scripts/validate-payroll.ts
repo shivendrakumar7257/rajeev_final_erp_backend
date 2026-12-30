@@ -6,7 +6,7 @@ const dryRun = process.argv.includes('--dry-run');
 payrollJobsService
   .validatePayroll({ dryRun })
   .then((res) => {
-    console.log(JSON.stringify(res, null, 2));
+    process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
   })
   .catch((err) => {
     console.error(err);

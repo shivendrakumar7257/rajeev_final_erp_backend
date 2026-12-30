@@ -6,7 +6,6 @@ import type { Express } from 'express';
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { createApp as CreateAppFn } from '../../src/app.js';
 import type {
   disconnectDatabase as DisconnectDatabaseFn,
   prisma as PrismaClientInstance,
@@ -90,7 +89,7 @@ describeDb('Phase 17 Centralized Patient Management — PostgreSQL Integration, 
   const strongPw = 'Patient@Test!Pass#2026';
 
   beforeAll(async () => {
-    const appMod = (await import('../../src/app.js')) as { createApp: typeof CreateAppFn };
+    const appMod = (await import('../../src/app.js'));
     const dbMod = (await import('../../src/config/database.js')) as {
       prisma: typeof PrismaClientInstance;
       disconnectDatabase: typeof DisconnectDatabaseFn;
@@ -98,9 +97,7 @@ describeDb('Phase 17 Centralized Patient Management — PostgreSQL Integration, 
     const storageMod = (await import('../../src/services/storage/storage.service.js')) as {
       storageService: typeof StorageServiceInstance;
     };
-    const localMod = (await import('../../src/services/storage/local.storage.js')) as {
-      LocalStorageProvider: typeof LocalStorageProviderClass;
-    };
+    const localMod = (await import('../../src/services/storage/local.storage.js'));
     const msgMod = (await import(
       '../../src/modules/patient-management/patient-notifications/patient-events.service.js'
     )) as { patientMessaging: PatientMessagingRegistry };
@@ -486,10 +483,10 @@ describeDb('Phase 17 Centralized Patient Management — PostgreSQL Integration, 
     patientMessaging.sms = {
       channel: 'SMS',
       isAvailable: true,
-      sendMessage: async (input) => {
+      sendMessage: (input) => {
         const m = input.bodyText.match(/\b(\d{6})\b/);
         if (m) lastCapturedOtp = m[1]!;
-        return { delivered: true, providerStatus: 'SENT', providerRef: 'test-sms-ref' };
+        return Promise.resolve({ delivered: true, providerStatus: 'SENT', providerRef: 'test-sms-ref' });
       },
     };
   });

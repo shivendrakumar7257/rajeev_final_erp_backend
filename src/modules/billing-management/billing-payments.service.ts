@@ -108,7 +108,7 @@ export class BillingPaymentsService {
       await receptionSessionsService.recordCashOrDigitalMovement(tx, {
         organizationId: params.organizationId,
         sessionId: params.counterSessionId,
-        mode: params.mode as never,
+        mode: params.mode,
         kind: 'RECEIPT',
         amount: params.amount,
         referenceType: 'Payment',

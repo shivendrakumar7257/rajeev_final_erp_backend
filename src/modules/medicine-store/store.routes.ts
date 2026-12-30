@@ -30,6 +30,41 @@ function getActor(req: Request, websiteId: string, organizationId: string): Stor
   return { websiteId, organizationId, guestSessionId: req.storeGuestSessionId };
 }
 
+function bodyRecord(req: Request): Record<string, unknown> {
+  return typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : {};
+}
+
+function bodyAs<T>(req: Request): T {
+  return bodyRecord(req) as unknown as T;
+}
+
+function queryStr(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function bodyStr(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function bodyOptStr(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function extractRazorpayPaymentEntity(body: unknown): { order_id: string; id: string } | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const payload = (body as { payload?: unknown }).payload;
+  if (typeof payload !== 'object' || payload === null) return null;
+  const payment = (payload as { payment?: unknown }).payment;
+  if (typeof payment !== 'object' || payment === null) return null;
+  const entity = (payment as { entity?: unknown }).entity;
+  if (typeof entity !== 'object' || entity === null) return null;
+  const { order_id, id } = entity as { order_id?: unknown; id?: unknown };
+  if (typeof order_id === 'string' && order_id && typeof id === 'string' && id) {
+    return { order_id, id };
+  }
+  return null;
+}
+
 export function createStoreAdminRouter(): Router {
   const router = Router();
   router.use(authenticate);
@@ -37,7 +72,12 @@ export function createStoreAdminRouter(): Router {
   // Categories
   router.post('/:websiteId/categories', async (req, res, next) => {
     try {
-      const data = await storeCatalogService.createCategory(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await storeCatalogService.createCategory(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof storeCatalogService.createCategory>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Category created', data);
     } catch (err) {
       next(err);
@@ -46,7 +86,13 @@ export function createStoreAdminRouter(): Router {
 
   router.patch('/:websiteId/categories/:categoryId', async (req, res, next) => {
     try {
-      const data = await storeCatalogService.updateCategory(reqAuth(req), String(req.params.websiteId), String(req.params.categoryId), req.body, getAuditMeta(req, res));
+      const data = await storeCatalogService.updateCategory(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.categoryId),
+        bodyAs<Parameters<typeof storeCatalogService.updateCategory>[3]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Category updated', data);
     } catch (err) {
       next(err);
@@ -56,7 +102,12 @@ export function createStoreAdminRouter(): Router {
   // Products & Variants
   router.post('/:websiteId/products', async (req, res, next) => {
     try {
-      const data = await storeCatalogService.createProduct(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await storeCatalogService.createProduct(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof storeCatalogService.createProduct>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Product created', data);
     } catch (err) {
       next(err);
@@ -78,7 +129,13 @@ export function createStoreAdminRouter(): Router {
 
   router.patch('/:websiteId/products/:productId', async (req, res, next) => {
     try {
-      const data = await storeCatalogService.updateProduct(reqAuth(req), String(req.params.websiteId), String(req.params.productId), req.body, getAuditMeta(req, res));
+      const data = await storeCatalogService.updateProduct(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.productId),
+        bodyRecord(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Product updated', data);
     } catch (err) {
       next(err);
@@ -87,7 +144,13 @@ export function createStoreAdminRouter(): Router {
 
   router.post('/:websiteId/products/:productId/variants', async (req, res, next) => {
     try {
-      const data = await storeCatalogService.createVariant(reqAuth(req), String(req.params.websiteId), String(req.params.productId), req.body, getAuditMeta(req, res));
+      const data = await storeCatalogService.createVariant(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.productId),
+        bodyAs<Parameters<typeof storeCatalogService.createVariant>[3]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Variant created', data);
     } catch (err) {
       next(err);
@@ -109,13 +172,17 @@ export function createStoreAdminRouter(): Router {
 
   router.post('/:websiteId/products/bulk-import/preview', excelUpload.single('file'), async (req, res, next) => {
     try {
-      const rows = req.file ? await storeBulkImportService.parseExcelBuffer(req.file.buffer) : (req.body.rows ?? []);
+      const body = bodyRecord(req);
+      const rawRows = Array.isArray(body.rows) ? (body.rows as Parameters<typeof storeBulkImportService.createPreviewJob>[2]['rows']) : [];
+      const rows = req.file ? await storeBulkImportService.parseExcelBuffer(req.file.buffer) : rawRows;
+      const fileName = req.file?.originalname ?? bodyOptStr(body.fileName) ?? 'bulk-import.xlsx';
+      const idempotencyKey = bodyOptStr(body.idempotencyKey) ?? `imp-${Date.now()}`;
       const data = await storeBulkImportService.createPreviewJob(
         reqAuth(req),
         String(req.params.websiteId),
         {
-          fileName: req.file?.originalname ?? req.body.fileName ?? 'bulk-import.xlsx',
-          idempotencyKey: req.body.idempotencyKey ?? `imp-${Date.now()}`,
+          fileName,
+          idempotencyKey,
           rows,
         },
         getAuditMeta(req, res),
@@ -149,7 +216,12 @@ export function createStoreAdminRouter(): Router {
   // Inventory
   router.post('/:websiteId/inventory/adjust', async (req, res, next) => {
     try {
-      const data = await storeInventoryService.adjustStock(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await storeInventoryService.adjustStock(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof storeInventoryService.adjustStock>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Stock adjusted', data);
     } catch (err) {
       next(err);
@@ -158,7 +230,12 @@ export function createStoreAdminRouter(): Router {
 
   router.post('/:websiteId/inventory/batches', async (req, res, next) => {
     try {
-      const data = await storeInventoryService.addBatch(reqAuth(req), String(req.params.websiteId), req.body, getAuditMeta(req, res));
+      const data = await storeInventoryService.addBatch(
+        reqAuth(req),
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof storeInventoryService.addBatch>[2]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Batch added', data);
     } catch (err) {
       next(err);
@@ -199,7 +276,11 @@ export function createStoreAdminRouter(): Router {
   // Coupons
   router.post('/:websiteId/coupons', async (req, res, next) => {
     try {
-      const data = await storeCartService.createCoupon(reqAuth(req).organizationId, String(req.params.websiteId), req.body);
+      const data = await storeCartService.createCoupon(
+        reqAuth(req).organizationId,
+        String(req.params.websiteId),
+        bodyAs<Parameters<typeof storeCartService.createCoupon>[2]>(req),
+      );
       sendSuccess(res, 201, 'Coupon created', data);
     } catch (err) {
       next(err);
@@ -222,12 +303,13 @@ export function createStoreAdminRouter(): Router {
 
   router.patch('/:websiteId/orders/:orderId/status', async (req, res, next) => {
     try {
+      const body = bodyAs<{ status: Parameters<typeof storeOrdersService.updateOrderStatus>[3]; note?: string }>(req);
       const data = await storeOrdersService.updateOrderStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.orderId),
-        req.body.status,
-        req.body.note,
+        body.status,
+        body.note,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Order status updated', data);
@@ -238,12 +320,13 @@ export function createStoreAdminRouter(): Router {
 
   router.post('/:websiteId/orders/:orderId/prescription-review', async (req, res, next) => {
     try {
+      const body = bodyAs<{ decision: Parameters<typeof storeOrdersService.reviewPrescription>[3]; reviewNotes?: string }>(req);
       const data = await storeOrdersService.reviewPrescription(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.orderId),
-        req.body.decision,
-        req.body.reviewNotes,
+        body.decision,
+        body.reviewNotes,
         getAuditMeta(req, res),
       );
       sendSuccess(res, 200, 'Prescription reviewed', data);
@@ -254,7 +337,13 @@ export function createStoreAdminRouter(): Router {
 
   router.post('/:websiteId/orders/:orderId/shipments', async (req, res, next) => {
     try {
-      const data = await storeOrdersService.createShipment(reqAuth(req), String(req.params.websiteId), String(req.params.orderId), req.body, getAuditMeta(req, res));
+      const data = await storeOrdersService.createShipment(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.orderId),
+        bodyAs<Parameters<typeof storeOrdersService.createShipment>[3]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 201, 'Shipment created', data);
     } catch (err) {
       next(err);
@@ -263,13 +352,18 @@ export function createStoreAdminRouter(): Router {
 
   router.patch('/:websiteId/shipments/:shipmentId/status', async (req, res, next) => {
     try {
+      const body = bodyAs<{
+        status: Parameters<typeof storeOrdersService.updateShipmentStatus>[3];
+        location?: string;
+        description?: string;
+      }>(req);
       const data = await storeOrdersService.updateShipmentStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.shipmentId),
-        req.body.status,
-        req.body.location,
-        req.body.description ?? req.body.status,
+        body.status,
+        body.location,
+        body.description ?? body.status,
       );
       sendSuccess(res, 200, 'Shipment status updated', data);
     } catch (err) {
@@ -279,7 +373,13 @@ export function createStoreAdminRouter(): Router {
 
   router.post('/:websiteId/orders/:orderId/refunds', async (req, res, next) => {
     try {
-      const data = await storeOrdersService.refundOrder(reqAuth(req), String(req.params.websiteId), String(req.params.orderId), req.body, getAuditMeta(req, res));
+      const data = await storeOrdersService.refundOrder(
+        reqAuth(req),
+        String(req.params.websiteId),
+        String(req.params.orderId),
+        bodyAs<Parameters<typeof storeOrdersService.refundOrder>[3]>(req),
+        getAuditMeta(req, res),
+      );
       sendSuccess(res, 200, 'Refund processed', data);
     } catch (err) {
       next(err);
@@ -298,12 +398,16 @@ export function createStoreAdminRouter(): Router {
 
   router.patch('/:websiteId/enquiries/:enquiryId', async (req, res, next) => {
     try {
+      const body = bodyAs<{
+        status: Parameters<typeof storeOrdersService.updateEnquiryStatus>[3];
+        internalRemarks?: string;
+      }>(req);
       const data = await storeOrdersService.updateEnquiryStatus(
         reqAuth(req),
         String(req.params.websiteId),
         String(req.params.enquiryId),
-        req.body.status,
-        req.body.internalRemarks,
+        body.status,
+        body.internalRemarks,
       );
       sendSuccess(res, 200, 'Enquiry updated', data);
     } catch (err) {
@@ -351,15 +455,22 @@ export function createStoreCustomerRouter(): Router {
   router.post('/auth/signup', async (req, res, next) => {
     try {
       const w = res.locals.website!;
+      const body = bodyAs<{
+        fullName: string;
+        email: string;
+        mobile?: string;
+        password: string;
+        acceptedTermsVersion?: string;
+      }>(req);
       const data = await storeAuthService.signup({
         organizationId: w.organizationId,
         websiteId: w.id,
         websiteName: w.websiteName,
-        fullName: req.body.fullName,
-        email: req.body.email,
-        mobile: req.body.mobile,
-        password: req.body.password,
-        acceptedTermsVersion: req.body.acceptedTermsVersion,
+        fullName: body.fullName,
+        email: body.email,
+        mobile: body.mobile,
+        password: body.password,
+        acceptedTermsVersion: body.acceptedTermsVersion,
         ipAddress: req.ip,
         userAgent: req.header('user-agent'),
       });
@@ -372,10 +483,11 @@ export function createStoreCustomerRouter(): Router {
   router.post('/auth/login', async (req, res, next) => {
     try {
       const w = res.locals.website!;
+      const body = bodyAs<{ email: string; password: string }>(req);
       const data = await storeAuthService.login({
         websiteId: w.id,
-        email: req.body.email,
-        password: req.body.password,
+        email: body.email,
+        password: body.password,
         ipAddress: req.ip,
         userAgent: req.header('user-agent'),
       });
@@ -393,7 +505,8 @@ export function createStoreCustomerRouter(): Router {
 
   router.post('/auth/refresh', async (req, res, next) => {
     try {
-      const data = await storeAuthService.refresh(String(req.body.refreshToken ?? ''));
+      const body = bodyRecord(req);
+      const data = await storeAuthService.refresh(bodyStr(body.refreshToken));
       sendSuccess(res, 200, 'Token refreshed', data);
     } catch (err) {
       next(err);
@@ -429,7 +542,10 @@ export function createStoreCustomerRouter(): Router {
 
   router.patch('/auth/profile', authenticateStoreCustomer, async (req, res, next) => {
     try {
-      const data = await storeAuthService.updateProfile(req.storeAuth!.customerId, req.body);
+      const data = await storeAuthService.updateProfile(
+        req.storeAuth!.customerId,
+        bodyAs<Parameters<typeof storeAuthService.updateProfile>[1]>(req),
+      );
       sendSuccess(res, 200, 'Profile updated', data);
     } catch (err) {
       next(err);
@@ -438,7 +554,12 @@ export function createStoreCustomerRouter(): Router {
 
   router.patch('/auth/change-password', authenticateStoreCustomer, async (req, res, next) => {
     try {
-      const data = await storeAuthService.changePassword(req.storeAuth!.customerId, req.body.currentPassword, req.body.newPassword);
+      const body = bodyAs<{ currentPassword: string; newPassword: string }>(req);
+      const data = await storeAuthService.changePassword(
+        req.storeAuth!.customerId,
+        body.currentPassword,
+        body.newPassword,
+      );
       sendSuccess(res, 200, 'Password changed', data);
     } catch (err) {
       next(err);
@@ -494,7 +615,10 @@ export function createStoreCustomerRouter(): Router {
   router.post('/cart/items', resolveStoreCustomerOrGuest, async (req, res, next) => {
     try {
       const w = res.locals.website!;
-      const data = await storeCartService.addItem(getActor(req, w.id, w.organizationId), req.body);
+      const data = await storeCartService.addItem(
+        getActor(req, w.id, w.organizationId),
+        bodyAs<Parameters<typeof storeCartService.addItem>[1]>(req),
+      );
       sendSuccess(res, 200, 'Item added to cart', data);
     } catch (err) {
       next(err);
@@ -504,7 +628,12 @@ export function createStoreCustomerRouter(): Router {
   router.patch('/cart/items/:itemId', resolveStoreCustomerOrGuest, async (req, res, next) => {
     try {
       const w = res.locals.website!;
-      const data = await storeCartService.updateItemQuantity(getActor(req, w.id, w.organizationId), String(req.params.itemId), Number(req.body.quantity));
+      const body = bodyRecord(req);
+      const data = await storeCartService.updateItemQuantity(
+        getActor(req, w.id, w.organizationId),
+        String(req.params.itemId),
+        Number(body.quantity),
+      );
       sendSuccess(res, 200, 'Cart updated', data);
     } catch (err) {
       next(err);
@@ -524,7 +653,8 @@ export function createStoreCustomerRouter(): Router {
   router.post('/cart/coupon', resolveStoreCustomerOrGuest, async (req, res, next) => {
     try {
       const w = res.locals.website!;
-      const data = await storeCartService.applyCoupon(getActor(req, w.id, w.organizationId), String(req.body.code ?? ''));
+      const body = bodyRecord(req);
+      const data = await storeCartService.applyCoupon(getActor(req, w.id, w.organizationId), bodyStr(body.code));
       sendSuccess(res, 200, 'Coupon applied', data);
     } catch (err) {
       next(err);
@@ -545,7 +675,8 @@ export function createStoreCustomerRouter(): Router {
   router.post('/wishlist', resolveStoreCustomerOrGuest, async (req, res, next) => {
     try {
       const w = res.locals.website!;
-      const data = await storeCartService.addToWishlist(getActor(req, w.id, w.organizationId), String(req.body.productId));
+      const body = bodyRecord(req);
+      const data = await storeCartService.addToWishlist(getActor(req, w.id, w.organizationId), bodyStr(body.productId));
       sendSuccess(res, 201, 'Added to wishlist', data);
     } catch (err) {
       next(err);
@@ -574,7 +705,10 @@ export function createStoreCustomerRouter(): Router {
 
   router.post('/addresses', authenticateStoreCustomer, async (req, res, next) => {
     try {
-      const data = await storeCartService.addAddress(req.storeAuth!.customerId, req.body);
+      const data = await storeCartService.addAddress(
+        req.storeAuth!.customerId,
+        bodyAs<Parameters<typeof storeCartService.addAddress>[1]>(req),
+      );
       sendSuccess(res, 201, 'Address added', data);
     } catch (err) {
       next(err);
@@ -594,7 +728,11 @@ export function createStoreCustomerRouter(): Router {
   router.post('/checkout', resolveStoreCustomerOrGuest, async (req, res, next) => {
     try {
       const w = res.locals.website!;
-      const data = await storeOrdersService.checkout(getActor(req, w.id, w.organizationId), w.websiteName, req.body);
+      const data = await storeOrdersService.checkout(
+        getActor(req, w.id, w.organizationId),
+        w.websiteName,
+        bodyAs<Parameters<typeof storeOrdersService.checkout>[2]>(req),
+      );
       sendSuccess(res, 201, 'Order created', data);
     } catch (err) {
       next(err);
@@ -604,13 +742,14 @@ export function createStoreCustomerRouter(): Router {
   router.post('/payments/verify', async (req, res, next) => {
     try {
       const w = res.locals.website!;
+      const body = bodyRecord(req);
       const data = await storeOrdersService.verifyOrderPayment({
         organizationId: w.organizationId,
         websiteId: w.id,
         websiteName: w.websiteName,
-        providerOrderId: String(req.body.orderId),
-        providerPaymentId: String(req.body.paymentId),
-        signature: String(req.body.signature),
+        providerOrderId: bodyStr(body.orderId),
+        providerPaymentId: bodyStr(body.paymentId),
+        signature: bodyStr(body.signature),
       });
       sendSuccess(res, 200, 'Store payment verified', data);
     } catch (err) {
@@ -626,8 +765,8 @@ export function createStoreCustomerRouter(): Router {
         throw ApiError.unauthorized('Invalid webhook signature', 'INVALID_WEBHOOK_SIGNATURE');
       }
       const w = res.locals.website!;
-      const entity = req.body?.payload?.payment?.entity;
-      if (entity?.order_id && entity?.id) {
+      const entity = extractRazorpayPaymentEntity(req.body);
+      if (entity) {
         await storeOrdersService.verifyOrderPayment({
           organizationId: w.organizationId,
           websiteId: w.id,
@@ -658,8 +797,8 @@ export function createStoreCustomerRouter(): Router {
     try {
       const data = await storeOrdersService.trackGuestOrder(
         res.locals.website!.id,
-        String(req.query.orderNumber ?? ''),
-        String(req.query.trackingToken ?? req.header('x-tracking-token') ?? ''),
+        queryStr(req.query.orderNumber),
+        queryStr(req.query.trackingToken) || (req.header('x-tracking-token') ?? ''),
       );
       sendSuccess(res, 200, 'Order tracking details fetched', data);
     } catch (err) {
@@ -698,7 +837,11 @@ export function createStoreCustomerRouter(): Router {
   router.post('/contact', async (req, res, next) => {
     try {
       const w = res.locals.website!;
-      const data = await storeOrdersService.submitEnquiry(w.organizationId, w.id, req.body);
+      const data = await storeOrdersService.submitEnquiry(
+        w.organizationId,
+        w.id,
+        bodyAs<Parameters<typeof storeOrdersService.submitEnquiry>[2]>(req),
+      );
       sendSuccess(res, 201, 'Enquiry submitted', data);
     } catch (err) {
       next(err);

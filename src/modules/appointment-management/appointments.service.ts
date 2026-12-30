@@ -18,7 +18,6 @@ import { appointmentAccessService } from './appointment-access.service.js';
 import {
   ALLOWED_APPOINTMENT_TRANSITIONS,
   buildPagination,
-  DEFAULT_APPOINTMENT_TIMEZONE,
   formatDateOnly,
   generatePublicBookingRef,
   getTodayIsoDateInTimezone,
@@ -125,20 +124,15 @@ export class AppointmentsService {
 
     // Resolve backend-authoritative fee BEFORE opening long transaction
     const asOfDate = input.appointmentDate ?? getTodayIsoDateInTimezone(config.defaultTimezone);
-    let feeInfo: Awaited<ReturnType<typeof consultationFeesService.resolveApplicableFee>>;
-    try {
-      feeInfo = await consultationFeesService.resolveApplicableFee(organizationId, {
-        doctorId: input.doctorId,
-        branchId: input.branchId,
-        consultationTypeId: input.consultationTypeId,
-        consultationMode: mode,
-        asOfDate,
-        patientId: input.patientId,
-      });
-    } catch (err) {
-      // Allow walk-in / free follow-up only if fee truly isn't configured? No — fail closed with clear error!
-      throw err;
-    }
+    // Fails closed with clear error if fee is not configured
+    const feeInfo = await consultationFeesService.resolveApplicableFee(organizationId, {
+      doctorId: input.doctorId,
+      branchId: input.branchId,
+      consultationTypeId: input.consultationTypeId,
+      consultationMode: mode,
+      asOfDate,
+      patientId: input.patientId,
+    });
 
     return prisma.$transaction(async (tx) => {
       // Validate patient (resolve canonical ID if merged)
@@ -317,7 +311,7 @@ export class AppointmentsService {
       const entitlementId = isFreeFollowUp ? feeInfo.followUpEligibility.entitlementId ?? null : null;
 
       // Determine payment requirement & initial status
-      let paymentRequirement: AppointmentPaymentRequirement =
+      const paymentRequirement: AppointmentPaymentRequirement =
         input.paymentRequirementOverride ??
         (isFreeFollowUp
           ? 'FREE_FOLLOW_UP'

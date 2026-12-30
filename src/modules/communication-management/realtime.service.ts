@@ -1,9 +1,23 @@
 import type { Server as HttpServer } from 'node:http';
-import { Server as SocketIOServer } from 'socket.io';
+import { Server as SocketIOServer, type DefaultEventsMap } from 'socket.io';
 import { prisma } from '../../config/database.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 import { verifyAccessToken } from '../../utils/token.js';
+
+interface RealtimeSocketData {
+  userId: string;
+  organizationId: string;
+  sessionId: string;
+  isSuperAdmin: boolean;
+}
+
+type TypedRealtimeServer = SocketIOServer<
+  DefaultEventsMap,
+  DefaultEventsMap,
+  DefaultEventsMap,
+  RealtimeSocketData
+>;
 
 export type RealtimeEventName =
   | 'appointment.created'
@@ -29,15 +43,20 @@ export type RealtimeEventName =
  * - Emits minimal non-PHI payloads (API refresh fetches authorized details).
  */
 export class RealtimeNotificationService {
-  private io: SocketIOServer | null = null;
+  private io: TypedRealtimeServer | null = null;
 
-  public attach(httpServer: HttpServer): SocketIOServer | null {
+  public attach(httpServer: HttpServer): TypedRealtimeServer | null {
     if (!env.REALTIME_ENABLED) {
       logger.info('Socket.IO real-time notifications disabled via REALTIME_ENABLED=false');
       return null;
     }
 
-    this.io = new SocketIOServer(httpServer, {
+    this.io = new SocketIOServer<
+      DefaultEventsMap,
+      DefaultEventsMap,
+      DefaultEventsMap,
+      RealtimeSocketData
+    >(httpServer, {
       cors: { origin: env.CORS_ORIGINS, credentials: true },
       path: '/socket.io',
     });
@@ -73,8 +92,7 @@ export class RealtimeNotificationService {
     });
 
     this.io.on('connection', (socket) => {
-      const userId = socket.data.userId as string;
-      const orgId = socket.data.organizationId as string;
+      const { userId, organizationId: orgId } = socket.data;
       void socket.join(`user:${userId}`);
       void socket.join(`org:${orgId}`);
       // Clients are NOT permitted to invoke arbitrary `joinRoom` events.
