@@ -3,39 +3,217 @@ name: Backend Production Deploy
 on:
   workflow_dispatch:
     inputs:
-      confirm_backup_verified:
-        description: 'Type YES to confirm RDS snapshot/backup exists before migration'
+      confirm_deploy:
+        description: 'Type YES to deploy the compiled backend artifact to EC2 (NO DB migrations run)'
         required: true
         default: 'NO'
+      ci_run_id:
+        description: 'Optional: Passing Backend CI run ID to reuse its artifact (blank = build & test now)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: backend-production-deploy
+  cancel-in-progress: false
 
 jobs:
+  # Builds, typechecks, lints, tests (isolated CI PostgreSQL), and packages the release artifact
+  # on ubuntu-latest with 8 GB Node heap. Skipped ONLY when a passing ci_run_id is explicitly provided.
+  build:
+    if: github.event.inputs.confirm_deploy == 'YES' && github.event.inputs.ci_run_id == ''
+    uses: ./.github/workflows/backend-ci.yml
+
   deploy:
+    name: Deploy Compiled Artifact to AWS EC2
+    needs: [build]
+    if: >-
+      always() &&
+      github.event.inputs.confirm_deploy == 'YES' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
-    if: github.event.inputs.confirm_backup_verified == 'YES'
+
+    env:
+      EC2_APP_DIR: /var/www/rajeev-erp-backend
+      HEALTH_URL: http://127.0.0.1:5000/health/ready
+      KEEP_RELEASES: '5'
+      PRISMA_GENERATE_HEAP_MB: '1280'
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout deploy scripts for verification
+        uses: actions/checkout@v4
         with:
-          node-version: '22'
-          cache: 'npm'
-      - run: npm ci
-      - run: npx prisma validate
-      - run: npx prisma generate
-      - run: npm run typecheck
-      - run: npm run build
-      - name: Deploy to EC2 via SSH (requires protected GitHub Environment secrets)
+          sparse-checkout: |
+            deploy/scripts
+
+      - name: Download artifact from current build job
+        if: needs.build.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: rajeev-erp-backend-build-${{ github.sha }}
+          path: downloaded-artifact
+
+      - name: Download artifact from specified passing CI run
+        if: needs.build.result == 'skipped'
+        uses: actions/download-artifact@v4
+        with:
+          name: rajeev-erp-backend-build-${{ github.sha }}
+          path: downloaded-artifact
+          run-id: ${{ github.event.inputs.ci_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify artifact integrity, checksum, and exact commit SHA
+        id: verify
+        run: |
+          set -euo pipefail
+          cd downloaded-artifact
+          ls -lh
+
+          TARBALL="rajeev-erp-backend-${GITHUB_SHA}.tar.gz"
+          CHECKSUM_FILE="${TARBALL}.sha256"
+
+          test -s "$TARBALL" || { echo "ERROR: Missing tarball $TARBALL"; exit 1; }
+          test -s "$CHECKSUM_FILE" || { echo "ERROR: Missing checksum file $CHECKSUM_FILE"; exit 1; }
+          test -s "BUILD_META.json" || { echo "ERROR: Missing BUILD_META.json"; exit 1; }
+
+          sha256sum -c "$CHECKSUM_FILE"
+
+          META_SHA="$(node -p "JSON.parse(require('fs').readFileSync('BUILD_META.json','utf8')).commitSha")"
+          if [ "$META_SHA" != "$GITHUB_SHA" ]; then
+            echo "ERROR: Artifact commit SHA ($META_SHA) does not match expected commit ($GITHUB_SHA)"
+            exit 1
+          fi
+
+          # Double-check archive contains no .env, private keys, or node_modules
+          if tar -tzf "$TARBALL" | grep -E '(^|/)\.env($|\.)|(^|/)node_modules(/|$)|\.pem$|\.key$'; then
+            echo "ERROR: Forbidden files detected inside release archive!"
+            exit 1
+          fi
+
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          RELEASE_ID="$(date -u +'%Y%m%d%H%M%S')-${SHORT_SHA}"
+          echo "tarball=${TARBALL}" >> "$GITHUB_OUTPUT"
+          echo "checksum_file=${CHECKSUM_FILE}" >> "$GITHUB_OUTPUT"
+          echo "release_id=${RELEASE_ID}" >> "$GITHUB_OUTPUT"
+          echo "Verified artifact for commit ${GITHUB_SHA} -> release ${RELEASE_ID}"
+
+      - name: Validate required production SSH secrets
         env:
           DEPLOY_HOST: ${{ secrets.EC2_HOST }}
           DEPLOY_USER: ${{ secrets.EC2_USER }}
           DEPLOY_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
         run: |
-          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_KEY" ]; then
-            echo "ERROR: Missing EC2_HOST, EC2_USER, or EC2_SSH_PRIVATE_KEY in GitHub production environment secrets."
+          set -euo pipefail
+          MISSING=0
+          for VAR_NAME in DEPLOY_HOST DEPLOY_USER DEPLOY_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!VAR_NAME:-}" ]; then
+              echo "ERROR: Missing required secret mapped to ${VAR_NAME} in GitHub production environment."
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            echo "Required GitHub production secrets: EC2_HOST, EC2_USER, EC2_SSH_PRIVATE_KEY, EC2_KNOWN_HOSTS"
             exit 1
           fi
-          mkdir -p ~/.ssh
-          echo "$DEPLOY_KEY" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          ssh -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd /opt/rajeev-erp/backend && git pull --ff-only origin main && bash deploy/scripts/build.sh && CONFIRM_MIGRATE_DEPLOY=true bash deploy/scripts/deploy.sh"
+
+      - name: Configure verified SSH client
+        env:
+          DEPLOY_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/id_deploy"
+          chmod 600 "$HOME/.ssh/id_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Upload verified build artifact to EC2 staging area
+        env:
+          DEPLOY_HOST: ${{ secrets.EC2_HOST }}
+          DEPLOY_USER: ${{ secrets.EC2_USER }}
+          TARBALL: ${{ steps.verify.outputs.tarball }}
+          CHECKSUM_FILE: ${{ steps.verify.outputs.checksum_file }}
+          RELEASE_ID: ${{ steps.verify.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          SSH_OPTS="-i $HOME/.ssh/id_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          REMOTE_STAGE="${EC2_APP_DIR}/shared/incoming/${RELEASE_ID}"
+
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "mkdir -p '${REMOTE_STAGE}' '${EC2_APP_DIR}/releases' '${EC2_APP_DIR}/shared'"
+
+          scp $SSH_OPTS \
+            "downloaded-artifact/${TARBALL}" \
+            "downloaded-artifact/${CHECKSUM_FILE}" \
+            "downloaded-artifact/BUILD_META.json" \
+            "deploy/scripts/deploy.sh" \
+            "deploy/scripts/preflight.sh" \
+            "deploy/scripts/health-check.sh" \
+            "deploy/scripts/rollback-app.sh" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:${REMOTE_STAGE}/"
+
+      - name: Execute runtime-only versioned deployment on EC2 (zero compilation, no DB migrations)
+        env:
+          DEPLOY_HOST: ${{ secrets.EC2_HOST }}
+          DEPLOY_USER: ${{ secrets.EC2_USER }}
+          TARBALL: ${{ steps.verify.outputs.tarball }}
+          CHECKSUM_FILE: ${{ steps.verify.outputs.checksum_file }}
+          RELEASE_ID: ${{ steps.verify.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          SSH_OPTS="-i $HOME/.ssh/id_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+          REMOTE_STAGE="${EC2_APP_DIR}/shared/incoming/${RELEASE_ID}"
+
+          ssh $SSH_OPTS "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- \
+            "$EC2_APP_DIR" \
+            "$REMOTE_STAGE" \
+            "$TARBALL" \
+            "$CHECKSUM_FILE" \
+            "$RELEASE_ID" \
+            "$HEALTH_URL" \
+            "$KEEP_RELEASES" \
+            "$PRISMA_GENERATE_HEAP_MB" <<'REMOTE_EOF'
+          set -euo pipefail
+          APP_DIR="$1"
+          STAGE_DIR="$2"
+          TARBALL="$3"
+          CHECKSUM_FILE="$4"
+          RELEASE_ID="$5"
+          HEALTH_URL="$6"
+          KEEP_RELEASES="$7"
+          PRISMA_GENERATE_HEAP_MB="$8"
+
+          # Load NVM cleanly in non-interactive SSH session
+          export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+          if [ -s "$NVM_DIR/nvm.sh" ]; then
+            # shellcheck disable=SC1091
+            . "$NVM_DIR/nvm.sh"
+            nvm use --silent default >/dev/null 2>&1 || true
+          fi
+
+          chmod +x "$STAGE_DIR/deploy.sh" "$STAGE_DIR/preflight.sh" "$STAGE_DIR/health-check.sh" "$STAGE_DIR/rollback-app.sh"
+
+          APP_DIR="$APP_DIR" \
+          ARTIFACT_TARBALL="$STAGE_DIR/$TARBALL" \
+          ARTIFACT_CHECKSUM="$STAGE_DIR/$CHECKSUM_FILE" \
+          RELEASE_ID="$RELEASE_ID" \
+          HEALTH_URL="$HEALTH_URL" \
+          KEEP_RELEASES="$KEEP_RELEASES" \
+          PRISMA_GENERATE_HEAP_MB="$PRISMA_GENERATE_HEAP_MB" \
+          bash "$STAGE_DIR/deploy.sh"
+
+          # Clean up incoming staging files after deployment completes
+          rm -rf "$STAGE_DIR"
+          REMOTE_EOF
+
+      - name: Cleanup local SSH credentials
+        if: always()
+        run: |
+          rm -f "$HOME/.ssh/id_deploy" "$HOME/.ssh/known_hosts"

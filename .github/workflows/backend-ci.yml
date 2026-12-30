@@ -5,10 +5,38 @@ on:
     branches: [main, develop]
   push:
     branches: [main, develop]
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact_name:
+        description: 'Name of the uploaded verified build artifact'
+        value: ${{ jobs.verify.outputs.artifact_name }}
+      build_sha:
+        description: 'Exact git commit SHA built and verified'
+        value: ${{ jobs.verify.outputs.build_sha }}
+      tarball_sha256:
+        description: 'SHA-256 checksum of the release tarball'
+        value: ${{ jobs.verify.outputs.tarball_sha256 }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
+    name: Build, Typecheck, Lint, Test & Package
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      artifact_name: ${{ steps.meta.outputs.artifact_name }}
+      build_sha: ${{ steps.meta.outputs.build_sha }}
+      tarball_sha256: ${{ steps.package.outputs.tarball_sha256 }}
+
+    # Isolated ephemeral PostgreSQL service strictly for CI tests.
+    # NEVER connect CI tests to AWS RDS or production databases.
     services:
       postgres:
         image: postgres:16-alpine
@@ -26,6 +54,7 @@ jobs:
 
     env:
       NODE_ENV: test
+      NODE_OPTIONS: --max-old-space-size=8192
       DATABASE_URL: postgresql://ci_user:ci_test_password@localhost:5432/rajeev_final_erp_backend_test?schema=public
       TEST_DATABASE_URL: postgresql://ci_user:ci_test_password@localhost:5432/rajeev_final_erp_backend_test?schema=public
       JWT_ACCESS_SECRET: ci_only_non_prod_jwt_secret_1234567890abcdef1234567890
@@ -37,18 +66,173 @@ jobs:
       STATUTORY_IDENTIFIER_HMAC_SECRET: ci_only_non_prod_stat_hmac_key_1234567890abcdef123456789
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify runner hardware resources
+        run: |
+          echo "=== Runner Memory ==="
+          free -h
+          echo "=== Runner CPU ==="
+          nproc
+          echo "=== Runner Disk ==="
+          df -h
+          echo "=== NODE_OPTIONS ==="
+          echo "NODE_OPTIONS=${NODE_OPTIONS}"
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
-      - run: npm ci
-      - run: npx prisma validate
-      - run: npx prisma generate
-      - run: npx prisma migrate deploy
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
-      - run: npm run verify:test-database
-      - run: npm run test:unit
-      - run: npm run test:erp-e2e
+
+      - name: Record Node and npm versions
+        run: |
+          node -v
+          npm -v
+
+      - name: Install dependencies (clean lockfile install)
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx --no-install prisma validate
+
+      - name: Generate Prisma Client
+        run: npx --no-install prisma generate
+
+      - name: Apply migrations to isolated CI PostgreSQL database
+        run: npx --no-install prisma migrate deploy
+
+      - name: TypeScript typecheck (full check, no --noCheck)
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Compile production TypeScript build
+        run: npm run build
+
+      - name: Verify compiled API server and background job entrypoints
+        run: |
+          set -euo pipefail
+          REQUIRED_FILES=(
+            "dist/server.js"
+            "dist/app.js"
+            "dist/scripts/process-document-reminders.js"
+            "dist/scripts/finalize-attendance.js"
+            "dist/scripts/process-approval-reminders.js"
+            "dist/scripts/process-leave-accruals.js"
+            "dist/scripts/process-leave-year-close.js"
+            "dist/scripts/expire-leave-credits.js"
+            "dist/scripts/process-overtime.js"
+            "dist/scripts/reconcile-attendance.js"
+            "dist/scripts/process-payroll-jobs.js"
+            "dist/scripts/generate-payslips.js"
+            "dist/scripts/process-payroll-notifications.js"
+            "dist/scripts/reconcile-payroll-payments.js"
+            "dist/scripts/validate-payroll.js"
+            "dist/scripts/prepare-loan-recoveries.js"
+            "dist/scripts/prepare-reimbursements.js"
+            "dist/scripts/process-bonus-eligibility.js"
+            "dist/scripts/prepare-statutory-inputs.js"
+            "dist/scripts/process-compliance-reminders.js"
+            "dist/scripts/reconcile-financial-inputs.js"
+            "dist/scripts/doctor-run-jobs.js"
+            "dist/scripts/patient-run-jobs.js"
+            "dist/scripts/clinical-run-jobs.js"
+            "dist/scripts/website-run-jobs.js"
+          )
+          MISSING=0
+          for f in "${REQUIRED_FILES[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "ERROR: Missing or empty compiled artifact: $f"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All ${#REQUIRED_FILES[@]} compiled runtime entrypoints verified."
+
+      - name: Verify isolated CI test database safety guard
+        run: npm run verify:test-database
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Run ERP end-to-end integration tests (isolated CI database)
+        run: npm run test:erp-e2e
+
+      - name: Compute artifact metadata
+        id: meta
+        run: |
+          echo "artifact_name=rajeev-erp-backend-build-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "build_sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Package compiled runtime artifact with checksums (no .env or node_modules)
+        id: package
+        run: |
+          set -euo pipefail
+          STAGE_DIR="build-stage"
+          OUT_DIR="build-artifact"
+          TARBALL_NAME="rajeev-erp-backend-${GITHUB_SHA}.tar.gz"
+
+          rm -rf "$STAGE_DIR" "$OUT_DIR"
+          mkdir -p "$STAGE_DIR" "$OUT_DIR"
+
+          # Copy strictly runtime-required files only (never .env, node_modules, tests, uploads, keys)
+          cp -r dist "$STAGE_DIR/dist"
+          cp -r prisma "$STAGE_DIR/prisma"
+          cp -r deploy "$STAGE_DIR/deploy"
+          cp prisma.config.ts "$STAGE_DIR/prisma.config.ts"
+          cp package.json "$STAGE_DIR/package.json"
+          cp package-lock.json "$STAGE_DIR/package-lock.json"
+
+          # Safety check: abort if any sensitive files leaked into staging directory
+          if find "$STAGE_DIR" \( -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' -o -name 'node_modules' \) | grep -q .; then
+            echo "ERROR: Forbidden file or directory detected in build staging area!"
+            find "$STAGE_DIR" \( -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' -o -name 'node_modules' \)
+            exit 1
+          fi
+
+          # Ensure shell scripts are executable inside the archive
+          chmod +x "$STAGE_DIR"/deploy/scripts/*.sh "$STAGE_DIR"/deploy/cron/*.sh
+
+          # Generate per-file SHA-256 manifest
+          (cd "$STAGE_DIR" && find . -type f | sort | xargs sha256sum > SHA256SUMS)
+
+          # Write build provenance metadata
+          NODE_VER="$(node -v)"
+          NPM_VER="$(npm -v)"
+          BUILT_AT="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          cat > "$STAGE_DIR/BUILD_META.json" <<EOF
+          {
+            "commitSha": "${GITHUB_SHA}",
+            "ref": "${GITHUB_REF}",
+            "repository": "${GITHUB_REPOSITORY}",
+            "runId": "${GITHUB_RUN_ID}",
+            "runAttempt": "${GITHUB_RUN_ATTEMPT}",
+            "nodeVersion": "${NODE_VER}",
+            "npmVersion": "${NPM_VER}",
+            "builtAtUtc": "${BUILT_AT}"
+          }
+          EOF
+
+          tar -czf "$OUT_DIR/$TARBALL_NAME" -C "$STAGE_DIR" .
+          (cd "$OUT_DIR" && sha256sum "$TARBALL_NAME" > "${TARBALL_NAME}.sha256")
+          cp "$STAGE_DIR/BUILD_META.json" "$OUT_DIR/BUILD_META.json"
+
+          TAR_SHA256="$(awk '{print $1}' "$OUT_DIR/${TARBALL_NAME}.sha256")"
+          echo "tarball_sha256=${TAR_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "=== Packaged Artifact ==="
+          ls -lh "$OUT_DIR"
+          cat "$OUT_DIR/BUILD_META.json"
+          echo "SHA256: ${TAR_SHA256}"
+
+      - name: Upload verified build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}
+          path: build-artifact/
+          retention-days: 14
+          if-no-files-found: error
