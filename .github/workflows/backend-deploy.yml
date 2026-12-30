@@ -95,6 +95,24 @@ jobs:
             exit 1
           fi
 
+          # Extract archive to a temporary directory and verify per-file SHA256SUMS before transfer
+          VERIFY_DIR="$(mktemp -d)"
+          trap 'rm -rf "$VERIFY_DIR"' EXIT
+          tar -xzf "$TARBALL" -C "$VERIFY_DIR"
+          (
+            cd "$VERIFY_DIR"
+            test -s SHA256SUMS || { echo "ERROR: Missing SHA256SUMS inside archive"; exit 1; }
+            test -s BUILD_META.json || { echo "ERROR: Missing BUILD_META.json inside archive"; exit 1; }
+            if grep -qE '[[:space:]]\./SHA256SUMS$' SHA256SUMS; then
+              echo "ERROR: SHA256SUMS contains a self-referential entry!"
+              exit 1
+            fi
+            sha256sum -c --quiet SHA256SUMS
+          )
+          rm -rf "$VERIFY_DIR"
+          trap - EXIT
+          echo "Verified extracted release archive per-file SHA256SUMS manifest."
+
           SHORT_SHA="${GITHUB_SHA:0:7}"
           RELEASE_ID="$(date -u +'%Y%m%d%H%M%S')-${SHORT_SHA}"
           echo "tarball=${TARBALL}" >> "$GITHUB_OUTPUT"

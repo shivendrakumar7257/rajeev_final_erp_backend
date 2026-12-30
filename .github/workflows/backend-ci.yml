@@ -266,10 +266,7 @@ jobs:
           # Ensure shell scripts are executable inside the archive
           chmod +x "$STAGE_DIR"/deploy/scripts/*.sh "$STAGE_DIR"/deploy/cron/*.sh
 
-          # Generate per-file SHA-256 manifest
-          (cd "$STAGE_DIR" && find . -type f | sort | xargs sha256sum > SHA256SUMS)
-
-          # Write build provenance metadata
+          # Write build provenance metadata BEFORE generating manifest so it is checksummed
           NODE_VER="$(node -v)"
           NPM_VER="$(npm -v)"
           BUILT_AT="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
@@ -286,9 +283,37 @@ jobs:
           }
           EOF
 
+          # Generate deterministic per-file SHA-256 manifest AFTER all release files are finalized,
+          # strictly excluding ./SHA256SUMS from its own checksum generation.
+          (
+            cd "$STAGE_DIR"
+            find . -type f ! -path './SHA256SUMS' -print0 \
+              | LC_ALL=C sort -z \
+              | xargs -0 -r sha256sum > SHA256SUMS
+            sha256sum -c --quiet SHA256SUMS
+          )
+
           tar -czf "$OUT_DIR/$TARBALL_NAME" -C "$STAGE_DIR" .
           (cd "$OUT_DIR" && sha256sum "$TARBALL_NAME" > "${TARBALL_NAME}.sha256")
           cp "$STAGE_DIR/BUILD_META.json" "$OUT_DIR/BUILD_META.json"
+
+          # Extract completed archive into a temporary directory and re-verify SHA256SUMS before upload
+          VERIFY_DIR="$(mktemp -d)"
+          trap 'rm -rf "$VERIFY_DIR"' EXIT
+          tar -xzf "$OUT_DIR/$TARBALL_NAME" -C "$VERIFY_DIR"
+          (
+            cd "$VERIFY_DIR"
+            test -s SHA256SUMS
+            test -s BUILD_META.json
+            if grep -qE '[[:space:]]\./SHA256SUMS$' SHA256SUMS; then
+              echo "ERROR: SHA256SUMS must not contain a self-referential entry."
+              exit 1
+            fi
+            sha256sum -c --quiet SHA256SUMS
+          )
+          rm -rf "$VERIFY_DIR"
+          trap - EXIT
+          echo "Verified extracted archive per-file SHA256SUMS manifest."
 
           TAR_SHA256="$(awk '{print $1}' "$OUT_DIR/${TARBALL_NAME}.sha256")"
           echo "tarball_sha256=${TAR_SHA256}" >> "$GITHUB_OUTPUT"
