@@ -1,0 +1,14 @@
+{
+  "info": { "name": "Rajeev ERP — Phase 21 Communications & Notifications", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api/v1" }, { "key": "token", "value": "" }],
+  "item": [
+    { "name": "Get Communication Config", "request": { "method": "GET", "url": "{{baseUrl}}/communications/configuration", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "List Templates", "request": { "method": "GET", "url": "{{baseUrl}}/communications/templates", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "List Outbox Messages", "request": { "method": "GET", "url": "{{baseUrl}}/communications/messages", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Retry Failed Message", "request": { "method": "POST", "url": "{{baseUrl}}/communications/messages/<MSG_ID>/retry", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Communication Reports", "request": { "method": "GET", "url": "{{baseUrl}}/communications/reports", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "List In-App Notifications", "request": { "method": "GET", "url": "{{baseUrl}}/notifications", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Unread Count", "request": { "method": "GET", "url": "{{baseUrl}}/notifications/unread-count", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Mark All Read", "request": { "method": "POST", "url": "{{baseUrl}}/notifications/read-all", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+  ]
+}

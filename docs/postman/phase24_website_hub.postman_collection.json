@@ -1,0 +1,22 @@
+{
+  "info": {
+    "name": "Phase 24 — Website Hub Admin",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Centralized website registration, domain normalization, scoped admin permissions, selector API, dashboard, and media management (synthetic data only)."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "erpToken", "value": "" },
+    { "key": "websiteId", "value": "" }
+  ],
+  "item": [
+    { "name": "Sidebar Website Selector", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/website-hub/selector" } },
+    { "name": "Register Clinic Website", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"websiteCode\":\"DRW-CLINIC\",\"websiteName\":\"Dr. Rajeev Clinic\",\"websiteType\":\"CLINIC\",\"primaryDomain\":\"drrajeevclinic.com\",\"alternateDomains\":[\"www.drrajeevclinic.com\"]}" }, "url": "{{baseUrl}}/website-hub/websites" } },
+    { "name": "Register Medicine Store", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"websiteCode\":\"DRW-MEDICINE\",\"websiteName\":\"Dr. Rajeev Medicine Store\",\"websiteType\":\"MEDICINE_STORE\",\"primaryDomain\":\"store.drrajeevclinic.com\"}" }, "url": "{{baseUrl}}/website-hub/websites" } },
+    { "name": "Register Wellness Academy", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"websiteCode\":\"DRW-ACADEMY\",\"websiteName\":\"Dr. Rajeev Wellness Academy\",\"websiteType\":\"WELLNESS_ACADEMY\",\"primaryDomain\":\"drrajeevwellnessacademy.com\"}" }, "url": "{{baseUrl}}/website-hub/websites" } },
+    { "name": "List Websites", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/website-hub/websites" } },
+    { "name": "Assign Scoped Admin", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"userId\":\"<USER_UUID>\",\"capabilities\":[\"WEBSITE_HUB_READ\",\"WEBSITE_BLOG_CREATE\",\"WEBSITE_BLOG_PUBLISH\",\"WEBSITE_EVENT_MANAGE\",\"WEBSITE_GALLERY_MANAGE\"]}" }, "url": "{{baseUrl}}/website-hub/websites/{{websiteId}}/admins" } },
+    { "name": "Website Hub Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/website-hub/dashboard?preset=LAST_30_DAYS" } },
+    { "name": "Website Change History", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/website-hub/websites/{{websiteId}}/history" } }
+  ]
+}

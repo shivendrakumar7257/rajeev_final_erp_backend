@@ -1,0 +1,41 @@
+name: Backend Production Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_backup_verified:
+        description: 'Type YES to confirm RDS snapshot/backup exists before migration'
+        required: true
+        default: 'NO'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    if: github.event.inputs.confirm_backup_verified == 'YES'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Deploy to EC2 via SSH (requires protected GitHub Environment secrets)
+        env:
+          DEPLOY_HOST: ${{ secrets.EC2_HOST }}
+          DEPLOY_USER: ${{ secrets.EC2_USER }}
+          DEPLOY_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "ERROR: Missing EC2_HOST, EC2_USER, or EC2_SSH_PRIVATE_KEY in GitHub production environment secrets."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd /opt/rajeev-erp/backend && git pull --ff-only origin main && bash deploy/scripts/build.sh && CONFIRM_MIGRATE_DEPLOY=true bash deploy/scripts/deploy.sh"

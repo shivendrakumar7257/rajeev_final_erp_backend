@@ -1,0 +1,17 @@
+{
+  "info": { "name": "Rajeev ERP — Phase 20 Billing, Payment & Razorpay", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api/v1" }, { "key": "token", "value": "" }],
+  "item": [
+    { "name": "Fee Preview", "request": { "method": "POST", "url": "{{baseUrl}}/billing/fee-preview", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"doctorId\":\"<DOC_UUID>\",\"branchId\":\"<BRANCH_UUID>\",\"consultationTypeId\":\"<TYPE_UUID>\",\"consultationMode\":\"IN_CLINIC\"}" } } },
+    { "name": "Create Invoice", "request": { "method": "POST", "url": "{{baseUrl}}/invoices", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"branchId\":\"<BRANCH_UUID>\",\"patientId\":\"<PATIENT_UUID>\",\"appointmentId\":\"<APPT_UUID>\",\"autoIssue\":true}" } } },
+    { "name": "Download Invoice PDF", "request": { "method": "GET", "url": "{{baseUrl}}/invoices/<INVOICE_ID>/pdf", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Collect Cash Payment", "request": { "method": "POST", "url": "{{baseUrl}}/payments/cash", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"invoiceId\":\"<INVOICE_ID>\",\"amount\":1000,\"idempotencyKey\":\"cash-001\"}" } } },
+    { "name": "Create Razorpay Order", "request": { "method": "POST", "url": "{{baseUrl}}/payments/razorpay/order", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"invoiceId\":\"<INVOICE_ID>\"}" } } },
+    { "name": "Verify Razorpay Checkout", "request": { "method": "POST", "url": "{{baseUrl}}/payments/razorpay/verify", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"orderId\":\"<ORDER_ID>\",\"paymentId\":\"<PAY_ID>\",\"signature\":\"<HMAC_SIG>\"}" } } },
+    { "name": "Download Receipt PDF", "request": { "method": "GET", "url": "{{baseUrl}}/payments/<PAYMENT_ID>/receipt?format=a4", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Request Refund", "request": { "method": "POST", "url": "{{baseUrl}}/refunds", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"paymentId\":\"<PAY_ID>\",\"requestedAmount\":600,\"reason\":\"Partial refund\",\"idempotencyKey\":\"rfd-001\"}" } } },
+    { "name": "Approve Refund (Separate User)", "request": { "method": "POST", "url": "{{baseUrl}}/refunds/<REFUND_ID>/approve", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Process Refund", "request": { "method": "POST", "url": "{{baseUrl}}/refunds/<REFUND_ID>/process", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Billing Report", "request": { "method": "GET", "url": "{{baseUrl}}/billing/reports", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "info": {
+    "name": "Phase 24 — Wellness Academy Admin",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "erpToken", "value": "" },
+    { "key": "websiteId", "value": "" }
+  ],
+  "item": [
+    { "name": "Create Course Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Foundations\"}" }, "url": "{{baseUrl}}/academy-admin/{{websiteId}}/categories" } },
+    { "name": "Create Course", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"title\":\"Introduction to Wellness\",\"language\":\"Hindi\",\"originalPrice\":4999,\"sellingPrice\":2999,\"validityUnit\":\"DAYS\",\"validityValue\":365}" }, "url": "{{baseUrl}}/academy-admin/{{websiteId}}/courses" } },
+    { "name": "Publish Course", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"status\":\"PUBLISHED\"}" }, "url": "{{baseUrl}}/academy-admin/{{websiteId}}/courses/<COURSE_ID>/status" } },
+    { "name": "List Students", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/academy-admin/{{websiteId}}/students" } },
+    { "name": "Academy Reports", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/academy-admin/{{websiteId}}/reports" } }
+  ]
+}

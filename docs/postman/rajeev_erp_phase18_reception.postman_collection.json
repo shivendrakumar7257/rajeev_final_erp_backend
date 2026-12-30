@@ -1,0 +1,15 @@
+{
+  "info": { "name": "Rajeev ERP — Phase 18 Receptionist Management", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api/v1" }, { "key": "token", "value": "" }],
+  "item": [
+    { "name": "Get Reception Config", "request": { "method": "GET", "url": "{{baseUrl}}/reception/configuration", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Configure Reception Module", "request": { "method": "PUT", "url": "{{baseUrl}}/reception/configuration", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"erpModuleId\":\"<MODULE_UUID>\",\"cashDiscrepancyThreshold\":0}" } } },
+    { "name": "Create Receptionist Profile", "request": { "method": "POST", "url": "{{baseUrl}}/reception/receptionists", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"employeeId\":\"<EMP_UUID>\",\"primaryBranchId\":\"<BRANCH_UUID>\",\"canCollectCash\":true,\"canCollectOnline\":true}" } } },
+    { "name": "Create Counter", "request": { "method": "POST", "url": "{{baseUrl}}/reception/counters", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"branchId\":\"<BRANCH_UUID>\",\"counterCode\":\"FD-01\",\"counterName\":\"Front Desk 01\"}" } } },
+    { "name": "Get Reception Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/reception/dashboard", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Open Counter Session", "request": { "method": "POST", "url": "{{baseUrl}}/reception/sessions/open", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"counterId\":\"<COUNTER_UUID>\",\"openingCash\":2000}" } } },
+    { "name": "Close Counter Session", "request": { "method": "POST", "url": "{{baseUrl}}/reception/sessions/<SESSION_ID>/close", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"actualClosingCash\":15800,\"discrepancyReason\":\"Short change during peak hours\"}" } } },
+    { "name": "Create Handover", "request": { "method": "POST", "url": "{{baseUrl}}/reception/sessions/<SESSION_ID>/handover", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"pendingSummary\":\"2 patients waiting for verification\"}" } } },
+    { "name": "Reception Reports (XLSX)", "request": { "method": "GET", "url": "{{baseUrl}}/reception/reports?reportType=daily-activity&format=xlsx", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Phase 23 Patient Portal",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Separate-audience Patient Portal API collection"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "portalToken", "value": "" },
+    { "key": "challengeId", "value": "" },
+    { "key": "reportId", "value": "" },
+    { "key": "invoiceId", "value": "" }
+  ],
+  "item": [
+    { "name": "Request OTP", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/patient-portal/auth/request-otp", "body": { "mode": "raw", "raw": "{\"mobile\":\"+919876543210\",\"channel\":\"MOBILE\"}" } } },
+    { "name": "Verify OTP", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/patient-portal/auth/verify-otp", "body": { "mode": "raw", "raw": "{\"challengeId\":\"{{challengeId}}\",\"otp\":\"123456\"}" } } },
+    { "name": "Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/dashboard" } },
+    { "name": "My Profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/profile" } },
+    { "name": "My Family", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/family" } },
+    { "name": "My Appointments", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/appointments" } },
+    { "name": "Own Queue Status", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/queue" } },
+    { "name": "My Prescriptions", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/prescriptions" } },
+    { "name": "My Lab Reports", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/lab-reports" } },
+    { "name": "Download Released Lab Report PDF", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/lab-reports/{{reportId}}/pdf" } },
+    { "name": "My Invoices", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/invoices" } },
+    { "name": "Create Payment Order", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/patient-portal/payments/order", "body": { "mode": "raw", "raw": "{\"invoiceId\":\"{{invoiceId}}\"}" } } },
+    { "name": "Download ID Card PDF", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/id-card/pdf" } },
+    { "name": "Notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/notifications" } }
+  ]
+}

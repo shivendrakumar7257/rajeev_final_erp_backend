@@ -20,6 +20,26 @@ import {
   buildHrmsPhase12OpenApiPaths,
   buildHrmsPhase12OpenApiTags,
 } from './hrms-phase12-openapi.js';
+import {
+  buildDoctorOpenApiPaths,
+  buildDoctorOpenApiTags,
+} from './doctor-openapi.js';
+import {
+  buildPatientOpenApiPaths,
+  buildPatientOpenApiTags,
+} from './patient-openapi.js';
+import {
+  buildClinicalPhasesOpenApiPaths,
+  buildClinicalPhasesOpenApiTags,
+} from './clinical-phases-openapi.js';
+import {
+  buildPhase22To23OpenApiPaths,
+  buildPhase22To23OpenApiTags,
+} from './phase22-23-openapi.js';
+import {
+  buildPhase24OpenApiPaths,
+  buildPhase24OpenApiTags,
+} from './phase24-openapi.js';
 
 export function buildOpenApiSpec(): Record<string, unknown> {
   const apiPrefix = env.API_PREFIX;
@@ -170,6 +190,11 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       ...buildHrmsPhase10OpenApiTags(),
       ...buildHrmsPhase11OpenApiTags(),
       ...buildHrmsPhase12OpenApiTags(),
+      ...buildDoctorOpenApiTags(),
+      ...buildPatientOpenApiTags(),
+      ...buildClinicalPhasesOpenApiTags(),
+      ...buildPhase22To23OpenApiTags(),
+      ...buildPhase24OpenApiTags(),
     ],
     components: {
       securitySchemes: {
@@ -178,6 +203,12 @@ export function buildOpenApiSpec(): Record<string, unknown> {
           scheme: 'bearer',
           bearerFormat: 'JWT',
           description: 'JWT access token returned by POST /auth/login or POST /auth/refresh',
+        },
+        patientPortalBearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Separate Patient Portal JWT access token (audience: rajeev-erp-patient-portal)',
         },
         refreshCookie: {
           type: 'apiKey',
@@ -2142,6 +2173,11 @@ export function buildOpenApiSpec(): Record<string, unknown> {
       ...buildHrmsPhase10OpenApiPaths(apiPrefix),
       ...buildHrmsPhase11OpenApiPaths(apiPrefix),
       ...buildHrmsPhase12OpenApiPaths(),
+      ...buildDoctorOpenApiPaths(apiPrefix),
+      ...buildPatientOpenApiPaths(apiPrefix),
+      ...buildClinicalPhasesOpenApiPaths(apiPrefix),
+      ...buildPhase22To23OpenApiPaths(apiPrefix),
+      ...buildPhase24OpenApiPaths(apiPrefix),
     },
   };
 }

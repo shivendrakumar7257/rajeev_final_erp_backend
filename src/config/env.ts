@@ -308,6 +308,106 @@ const envSchema = z
     STATUTORY_IDENTIFIER_ENCRYPTION_KEY: z.string().optional().default(''),
     STATUTORY_IDENTIFIER_HMAC_SECRET: z.string().optional().default(''),
     STATUTORY_IDENTIFIER_KEY_VERSION: z.coerce.number().int().min(1).max(1000).default(1),
+
+    // Phase 17 — Centralized Patient Management Module
+    PATIENT_DOCUMENT_MAX_SIZE_MB: z.coerce.number().int().min(1).max(25).default(10),
+    PATIENT_ID_CARD_PUBLIC_VERIFICATION_ENABLED: booleanSchema.default(false),
+    PATIENT_ID_CARD_VERIFICATION_BASE_URL: z
+      .string()
+      .trim()
+      .default('http://localhost:5000/api/v1/public/patient-cards/verify'),
+    PATIENT_OTP_EXPIRY_SECONDS: z.coerce.number().int().min(60).max(1800).default(300),
+    PATIENT_OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    PATIENT_OTP_COOLDOWN_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
+    PATIENT_OTP_HMAC_SECRET: z.string().optional().default(''),
+    PATIENT_IMPORT_MAX_ROWS: z.coerce.number().int().min(1).max(10000).default(2000),
+    PATIENT_EXPORT_MAX_ROWS: z.coerce.number().int().min(1).max(50000).default(10000),
+    PATIENT_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    PATIENT_MINOR_AGE_THRESHOLD: z.coerce.number().int().min(1).max(25).default(18),
+    PATIENT_DOCUMENT_REMINDER_DAYS: z
+      .string()
+      .trim()
+      .default('30,15,7,1,0')
+      .refine((v) => {
+        const parts = v.split(',').map((p) => p.trim()).filter(Boolean);
+        return parts.length > 0 && parts.every((p) => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 365);
+      }, 'PATIENT_DOCUMENT_REMINDER_DAYS must be a comma-separated list of integers between 0 and 365'),
+
+    // Phase 19 — Appointment Management & Public Booking Hub Preparation
+    APPOINTMENT_DEFAULT_HOLD_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
+    APPOINTMENT_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+    PUBLIC_BOOKING_ENABLED: booleanSchema.default(false),
+    PUBLIC_BOOKING_DEFAULT_WEBSITE_ID: z.string().trim().default('drrajeevclinic.com'),
+    PUBLIC_BOOKING_WEBSITE_KEY: z.string().trim().optional().default(''),
+    PUBLIC_BOOKING_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(60),
+
+    // Phase 20 — Billing, Invoice, Payment & Razorpay Management
+    BILLING_DEFAULT_CURRENCY: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, 'BILLING_DEFAULT_CURRENCY must be a 3-letter ISO currency code')
+      .default('INR'),
+    RAZORPAY_ENABLED: booleanSchema.default(false),
+    RAZORPAY_KEY_ID: z.string().trim().optional().default(''),
+    RAZORPAY_KEY_SECRET: z.string().optional().default(''),
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(''),
+    BILLING_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+
+    // Phase 21 — WhatsApp, SMS, Email & Notification Management
+    EMAIL_ENABLED: booleanSchema.default(false),
+    WHATSAPP_ENABLED: booleanSchema.default(false),
+    SMS_ENABLED: booleanSchema.default(false),
+    REALTIME_ENABLED: booleanSchema.default(true),
+    WHATSAPP_PROVIDER: z.enum(['meta', 'interakt', 'disabled']).default('meta'),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().trim().optional().default(''),
+    WHATSAPP_BUSINESS_ACCOUNT_ID: z.string().trim().optional().default(''),
+    WHATSAPP_ACCESS_TOKEN: z.string().optional().default(''),
+    WHATSAPP_APP_SECRET: z.string().optional().default(''),
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().optional().default(''),
+    WHATSAPP_API_VERSION: z.string().trim().default('v21.0'),
+    SMS_PROVIDER: z.string().trim().optional().default(''),
+    SMS_API_KEY: z.string().optional().default(''),
+    SMS_SENDER_ID: z.string().trim().optional().default(''),
+    COMMUNICATION_MAX_RETRIES: z.coerce.number().int().min(1).max(15).default(5),
+    COMMUNICATION_JOB_BATCH_SIZE: z.coerce.number().int().min(1).max(1000).default(100),
+
+    // Phase 23 — Patient Portal Authentication (strictly separate audience & session context)
+    PORTAL_JWT_ACCESS_SECRET: z.string().optional().default(''),
+    PORTAL_JWT_AUDIENCE: z.string().trim().min(1).default('rajeev-erp-patient-portal'),
+    PORTAL_JWT_ACCESS_EXPIRES_IN: durationSchema.default('15m'),
+    PORTAL_REFRESH_TOKEN_EXPIRES_IN: durationSchema.default('14d'),
+    PORTAL_COOKIE_NAME: z.string().trim().min(1).default('rajeev_portal_refresh'),
+    PORTAL_COOKIE_PATH: z.string().trim().min(1).default('/api/v1/patient-portal/auth'),
+    PORTAL_LOGIN_URL: z.string().trim().default('http://localhost:5173/patient/login'),
+
+    // Phase 24 — Multi-Website Hub, Medicine Store & Wellness Academy
+    STORE_JWT_ACCESS_SECRET: z.string().optional().default(''),
+    STORE_JWT_AUDIENCE: z.string().trim().min(1).default('rajeev-erp-medicine-store'),
+    STORE_JWT_ACCESS_EXPIRES_IN: durationSchema.default('15m'),
+    STORE_REFRESH_TOKEN_EXPIRES_IN: durationSchema.default('14d'),
+    STORE_CART_EXPIRY_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+    STORE_RESERVATION_EXPIRY_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+    STORE_GUEST_SESSION_EXPIRY_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+    STORE_ONLINE_PRESCRIPTION_SALE_ENABLED: booleanSchema.default(false),
+    STORE_COD_ENABLED: booleanSchema.default(true),
+    STORE_DEFAULT_SHIPPING_CHARGE: z.coerce.number().min(0).default(0),
+    STORE_FREE_SHIPPING_THRESHOLD: z.coerce.number().min(0).default(499),
+    STORE_BULK_IMPORT_MAX_ROWS: z.coerce.number().int().min(1).max(5000).default(1000),
+
+    ACADEMY_JWT_ACCESS_SECRET: z.string().optional().default(''),
+    ACADEMY_JWT_AUDIENCE: z.string().trim().min(1).default('rajeev-erp-wellness-academy'),
+    ACADEMY_JWT_ACCESS_EXPIRES_IN: durationSchema.default('15m'),
+    ACADEMY_REFRESH_TOKEN_EXPIRES_IN: durationSchema.default('14d'),
+    COURSE_VIDEO_MAX_SIZE_MB: z.coerce.number().int().min(1).max(5120).default(500),
+    COURSE_PDF_MAX_SIZE_MB: z.coerce.number().int().min(1).max(200).default(50),
+    COURSE_SIGNED_URL_EXPIRES_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+    COURSE_CONCURRENT_SESSION_LIMIT: z.coerce.number().int().min(1).max(10).default(3),
+
+    WEBSITE_MEDIA_MAX_SIZE_MB: z.coerce.number().int().min(1).max(50).default(10),
+    CLOUDFRONT_PUBLIC_MEDIA_DOMAIN: z.string().trim().optional().default(''),
+    CLOUDFRONT_PRIVATE_DOMAIN: z.string().trim().optional().default(''),
+    WEBSITE_ALLOWED_DEV_ORIGINS: z.string().trim().optional().default(''),
   })
   .superRefine((data, ctx) => {
     const origins = data.CORS_ORIGINS.split(',')
@@ -770,6 +870,8 @@ export type EnvConfig = Omit<z.infer<typeof envSchema>, 'CORS_ORIGINS'> & {
   HRMS_EXPENSE_ATTACHMENT_MAX_SIZE_BYTES: number;
   HRMS_TAX_PROOF_MAX_SIZE_BYTES: number;
   HRMS_COMPLIANCE_REMINDER_DAYS_LIST: number[];
+  PATIENT_DOCUMENT_MAX_SIZE_BYTES: number;
+  PATIENT_DOCUMENT_REMINDER_DAYS_LIST: number[];
   IS_PRODUCTION: boolean;
   IS_TEST: boolean;
   IS_DEVELOPMENT: boolean;
@@ -820,6 +922,14 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): EnvConfig {
     HRMS_DOCUMENT_REMINDER_DAYS_LIST: Array.from(
       new Set(
         parsed.HRMS_DOCUMENT_REMINDER_DAYS.split(',')
+          .map((d) => Number.parseInt(d.trim(), 10))
+          .filter((n) => Number.isInteger(n) && n >= 0),
+      ),
+    ).sort((a, b) => b - a),
+    PATIENT_DOCUMENT_MAX_SIZE_BYTES: parsed.PATIENT_DOCUMENT_MAX_SIZE_MB * 1024 * 1024,
+    PATIENT_DOCUMENT_REMINDER_DAYS_LIST: Array.from(
+      new Set(
+        parsed.PATIENT_DOCUMENT_REMINDER_DAYS.split(',')
           .map((d) => Number.parseInt(d.trim(), 10))
           .filter((n) => Number.isInteger(n) && n >= 0),
       ),

@@ -1,0 +1,24 @@
+{
+  "info": { "name": "Rajeev ERP — Complete Clinic Workflow (End-to-End)", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api/v1" }, { "key": "token", "value": "" }],
+  "item": [
+    { "name": "01. Login (Super Admin)", "request": { "method": "POST", "url": "{{baseUrl}}/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"identifier\":\"admin@example.com\",\"password\":\"<YOUR_PASSWORD>\"}" } } },
+    { "name": "02. List Branches", "request": { "method": "GET", "url": "{{baseUrl}}/branches", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "03. List Employees", "request": { "method": "GET", "url": "{{baseUrl}}/employees", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "04. Reception Config", "request": { "method": "GET", "url": "{{baseUrl}}/reception/configuration", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "05. Doctor Directory", "request": { "method": "GET", "url": "{{baseUrl}}/reception/doctors", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "06. Doctor Availability", "request": { "method": "GET", "url": "{{baseUrl}}/reception/availability", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "07. Fee Preview", "request": { "method": "POST", "url": "{{baseUrl}}/billing/fee-preview", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"doctorId\":\"<DOC_UUID>\",\"branchId\":\"<BRANCH_UUID>\",\"consultationTypeId\":\"<TYPE_UUID>\",\"consultationMode\":\"IN_CLINIC\"}" } } },
+    { "name": "08. Create Appointment", "request": { "method": "POST", "url": "{{baseUrl}}/appointments", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"branchId\":\"<BRANCH_UUID>\",\"patientId\":\"<PATIENT_UUID>\",\"doctorId\":\"<DOC_UUID>\",\"consultationTypeId\":\"<TYPE_UUID>\",\"slotId\":\"<SLOT_UUID>\",\"bookingSource\":\"RECEPTION\"}" } } },
+    { "name": "09. Create Invoice", "request": { "method": "POST", "url": "{{baseUrl}}/invoices", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"branchId\":\"<BRANCH_UUID>\",\"patientId\":\"<PATIENT_UUID>\",\"appointmentId\":\"<APPT_UUID>\",\"autoIssue\":true}" } } },
+    { "name": "10. Collect Payment (Cash)", "request": { "method": "POST", "url": "{{baseUrl}}/payments/cash", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"invoiceId\":\"<INVOICE_ID>\",\"amount\":1000,\"idempotencyKey\":\"e2e-cash-001\"}" } } },
+    { "name": "11. Reception Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/reception/dashboard", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "12. Check-in & Generate Token", "request": { "method": "POST", "url": "{{baseUrl}}/appointments/<APPT_UUID>/check-in", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"checkInMethod\":\"UHID\",\"generateTokenAndQueue\":true}" } } },
+    { "name": "13. Call Next Token", "request": { "method": "POST", "url": "{{baseUrl}}/queues/call-next", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"doctorId\":\"<DOC_UUID>\",\"cabinLabel\":\"Cabin 01\"}" } } },
+    { "name": "14. Start Consultation", "request": { "method": "POST", "url": "{{baseUrl}}/queues/<QUEUE_ID>/start-consultation", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "15. Complete Consultation", "request": { "method": "POST", "url": "{{baseUrl}}/queues/<QUEUE_ID>/complete", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "16. Download Receipt PDF", "request": { "method": "GET", "url": "{{baseUrl}}/payments/<PAY_ID>/receipt", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "17. Communication Messages", "request": { "method": "GET", "url": "{{baseUrl}}/communications/messages", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "18. Daily Collection Report", "request": { "method": "GET", "url": "{{baseUrl}}/billing/reports", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+  ]
+}

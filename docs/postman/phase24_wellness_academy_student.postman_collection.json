@@ -1,0 +1,19 @@
+{
+  "info": {
+    "name": "Phase 24 — Wellness Academy Student",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "websiteCode", "value": "DRW-ACADEMY" },
+    { "key": "studentToken", "value": "" }
+  ],
+  "item": [
+    { "name": "Student Signup", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"fullName\":\"Rahul Kumar\",\"email\":\"student@example.com\",\"password\":\"StrongStudentPass!123\"}" }, "url": "{{baseUrl}}/academy/auth/signup" } },
+    { "name": "Public Courses", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }], "url": "{{baseUrl}}/academy/courses" } },
+    { "name": "Create Course Purchase", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"courseId\":\"<COURSE_ID>\",\"idempotencyKey\":\"ap-demo-1\"}" }, "url": "{{baseUrl}}/academy/purchases" } },
+    { "name": "My Courses", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/academy/my-courses" } },
+    { "name": "Access Protected Asset", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/academy/content/assets/<ASSET_ID>" } },
+    { "name": "Update Progress", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"courseId\":\"<COURSE_ID>\",\"chapterId\":\"<CHAPTER_ID>\",\"lastPositionSeconds\":120,\"markCompleted\":true}" }, "url": "{{baseUrl}}/academy/progress" } }
+  ]
+}

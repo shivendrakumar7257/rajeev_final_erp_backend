@@ -1,0 +1,20 @@
+{
+  "info": {
+    "name": "Phase 24 — Medicine Store Admin",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "erpToken", "value": "" },
+    { "key": "websiteId", "value": "" }
+  ],
+  "item": [
+    { "name": "Create Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Wellness Supplements\"}" }, "url": "{{baseUrl}}/store-admin/{{websiteId}}/categories" } },
+    { "name": "Create Product", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Demo Tonic 100ml\",\"sku\":\"DEMO-TON-100\",\"originalPrice\":299,\"sellingPrice\":249,\"stockQuantity\":50,\"status\":\"ACTIVE\"}" }, "url": "{{baseUrl}}/store-admin/{{websiteId}}/products" } },
+    { "name": "Download 5-Sample Import Template", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/store-admin/{{websiteId}}/products/import-template?sample=true" } },
+    { "name": "Bulk Import Preview", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/store-admin/{{websiteId}}/products/bulk-import/preview" } },
+    { "name": "Adjust Inventory", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"productId\":\"<PRODUCT_ID>\",\"movementType\":\"PURCHASE_RECEIPT\",\"quantityDelta\":25,\"batchNumber\":\"B-2027-01\",\"expiryDate\":\"2028-12-31\",\"reason\":\"New stock batch\"}" }, "url": "{{baseUrl}}/store-admin/{{websiteId}}/inventory/adjust" } },
+    { "name": "List Orders", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/store-admin/{{websiteId}}/orders" } },
+    { "name": "Store Reports", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/store-admin/{{websiteId}}/reports" } }
+  ]
+}

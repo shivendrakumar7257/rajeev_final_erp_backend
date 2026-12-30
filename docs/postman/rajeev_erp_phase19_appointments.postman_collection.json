@@ -1,0 +1,16 @@
+{
+  "info": { "name": "Rajeev ERP — Phase 19 Appointment, Token & Queue", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api/v1" }, { "key": "token", "value": "" }],
+  "item": [
+    { "name": "Configure Appointment Module", "request": { "method": "PUT", "url": "{{baseUrl}}/appointments/configuration", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"erpModuleId\":\"<MODULE_UUID>\"}" } } },
+    { "name": "Create Appointment", "request": { "method": "POST", "url": "{{baseUrl}}/appointments", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"branchId\":\"<BRANCH_UUID>\",\"patientId\":\"<PATIENT_UUID>\",\"doctorId\":\"<DOCTOR_UUID>\",\"consultationTypeId\":\"<TYPE_UUID>\",\"slotId\":\"<SLOT_UUID>\",\"bookingSource\":\"RECEPTION\"}" } } },
+    { "name": "Reschedule Appointment", "request": { "method": "POST", "url": "{{baseUrl}}/appointments/<APPT_ID>/reschedule", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"newSlotId\":\"<NEW_SLOT_UUID>\",\"reason\":\"Patient requested later slot\"}" } } },
+    { "name": "Cancel Appointment", "request": { "method": "POST", "url": "{{baseUrl}}/appointments/<APPT_ID>/cancel", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"reason\":\"Patient unavailable\"}" } } },
+    { "name": "Check-in Patient", "request": { "method": "POST", "url": "{{baseUrl}}/appointments/<APPT_ID>/check-in", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"checkInMethod\":\"UHID\",\"generateTokenAndQueue\":true}" } } },
+    { "name": "Download Token PDF (80mm)", "request": { "method": "GET", "url": "{{baseUrl}}/appointment-tokens/<TOKEN_ID>/pdf?format=80mm", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Call Next Patient", "request": { "method": "POST", "url": "{{baseUrl}}/queues/call-next", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"doctorId\":\"<DOCTOR_UUID>\",\"cabinLabel\":\"Cabin 01\"}" } } },
+    { "name": "Start Consultation", "request": { "method": "POST", "url": "{{baseUrl}}/queues/<QUEUE_ID>/start-consultation", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Complete Consultation", "request": { "method": "POST", "url": "{{baseUrl}}/queues/<QUEUE_ID>/complete", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+    { "name": "Appointment Summary Report", "request": { "method": "GET", "url": "{{baseUrl}}/appointment-reports", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+  ]
+}

@@ -40,3 +40,9 @@ RUN=/opt/rajeev_final_erp_backend/deploy/cron/run-job.sh
 # - hrms:prepare-reimbursements (PERIOD_END_CONTROLLED)
 # - hrms:process-bonus-eligibility (MANUAL_AUTHORIZED)
 # - hrms:prepare-statutory-inputs (PERIOD_END_CONTROLLED)
+
+
+# Phase 24: Multi-Website Hub, Medicine Store & Wellness Academy jobs (every 10 minutes)
+# Handles: scheduled blog publishing, abandoned media cleanup, cart/guest expiry,
+# inventory reservation release, expired batch review, course expiry updates, notification retries
+*/10 * * * * PROJECT_DIR=$PROJECT_DIR $RUN website:run-jobs

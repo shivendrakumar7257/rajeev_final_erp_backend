@@ -1,0 +1,191 @@
+{
+  "info": {
+    "name": "Rajeev Healthcare ERP — Phase 16 Doctor Management",
+    "description": "Ordered execution collection for the complete Doctor Management Module. Uses environment variables only — no real credentials or tokens embedded.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "01. Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": { "mode": "raw", "raw": "{\n  \"identifier\": \"{{superAdminEmail}}\",\n  \"password\": \"{{superAdminPassword}}\"\n}" }
+      }
+    },
+    {
+      "name": "02. Configure Doctor Module",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctors/configuration",
+        "body": { "mode": "raw", "raw": "{\n  \"erpModuleId\": \"{{doctorErpModuleId}}\",\n  \"defaultTimezone\": \"Asia/Kolkata\",\n  \"defaultSlotHoldMinutes\": 10,\n  \"travelBufferMinutes\": 30\n}" }
+      }
+    },
+    {
+      "name": "03. Get Integration Status",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/doctors/integrations/status" }
+    },
+    {
+      "name": "04. Create Doctor Profile",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctors",
+        "body": { "mode": "raw", "raw": "{\n  \"employeeId\": \"{{employeeId}}\",\n  \"professionalDisplayName\": \"Dr. Example Clinician\",\n  \"professionalTitle\": \"Senior Consultant\",\n  \"registrationCouncil\": \"Sample State Council\",\n  \"registrationNumber\": \"REG-SAMPLE-001\",\n  \"consultationLanguages\": [\"English\", \"Hindi\"],\n  \"primaryBranchId\": \"{{branchId}}\"\n}" }
+      }
+    },
+    {
+      "name": "05. Add Qualification",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/qualifications",
+        "body": { "mode": "raw", "raw": "{\n  \"qualificationName\": \"BHMS\",\n  \"degreeType\": \"Bachelor\",\n  \"university\": \"Sample University\",\n  \"passingYear\": 2018,\n  \"isPrimary\": true\n}" }
+      }
+    },
+    {
+      "name": "06. Create Specialisation",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctor-specialisations",
+        "body": { "mode": "raw", "raw": "{\n  \"specializationCode\": \"HOM\",\n  \"name\": \"Homoeopathy\",\n  \"websiteVisibility\": true\n}" }
+      }
+    },
+    {
+      "name": "07. Assign Specialisations",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/specialisations",
+        "body": { "mode": "raw", "raw": "{\n  \"specialisations\": [{ \"specialisationId\": \"{{specialisationId}}\", \"isPrimary\": true }]\n}" }
+      }
+    },
+    {
+      "name": "08. Upload Professional Document",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/documents",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "documentCategory", "value": "MEDICAL_REGISTRATION_CERTIFICATE", "type": "text" },
+            { "key": "documentNumber", "value": "REG-SAMPLE-001", "type": "text" },
+            { "key": "file", "type": "file", "src": "" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "09. Verify Document",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctor-documents/{{documentId}}/verify",
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"VERIFIED\"\n}" }
+      }
+    },
+    {
+      "name": "10. Assign Branch",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/branches",
+        "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"assignmentType\": \"REGULAR\",\n  \"isPrimaryBranch\": true,\n  \"cabinNumber\": \"C-1\",\n  \"assignmentStartDate\": \"2027-01-01\"\n}" }
+      }
+    },
+    {
+      "name": "11. Create Consultation Type",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/consultation-types",
+        "body": { "mode": "raw", "raw": "{\n  \"consultationTypeCode\": \"NEW_CONSULT\",\n  \"name\": \"New Patient Consultation\",\n  \"consultationCategory\": \"NEW\",\n  \"defaultDurationMinutes\": 20,\n  \"allowedConsultationModes\": [\"IN_CLINIC\", \"ONLINE\"]\n}" }
+      }
+    },
+    {
+      "name": "12. Configure Consultation Fee",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/consultation-fees",
+        "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"consultationTypeId\": \"{{consultationTypeId}}\",\n  \"consultationMode\": \"IN_CLINIC\",\n  \"consultationFee\": \"1000.00\",\n  \"currency\": \"INR\",\n  \"followUpValidityDays\": 7,\n  \"freeFollowUpCount\": 1,\n  \"effectiveFrom\": \"2027-01-01\"\n}" }
+      }
+    },
+    {
+      "name": "13. Verify & Activate Doctor",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/verify",
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"VERIFIED\",\n  \"verifyRegistration\": true\n}" }
+      }
+    },
+    {
+      "name": "14. Activate Doctor",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/doctors/{{doctorId}}/activate" }
+    },
+    {
+      "name": "15. Create Doctor Schedule",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctor-schedules",
+        "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"dayOfWeek\": \"MONDAY\",\n  \"startTime\": \"10:00\",\n  \"endTime\": \"14:00\",\n  \"slotDurationMinutes\": 20,\n  \"effectiveFrom\": \"2027-01-01\"\n}" }
+      }
+    },
+    {
+      "name": "16. Publish Schedule",
+      "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/doctor-schedules/{{scheduleId}}/publish" }
+    },
+    {
+      "name": "17. Generate Slots",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctor-slots/generate",
+        "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"fromDate\": \"2027-01-04\",\n  \"toDate\": \"2027-01-10\"\n}" }
+      }
+    },
+    {
+      "name": "18. Hold Slot",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctor-slots/hold",
+        "body": { "mode": "raw", "raw": "{\n  \"slotId\": \"{{slotId}}\",\n  \"holdMinutes\": 10\n}" }
+      }
+    },
+    {
+      "name": "19. Release Slot",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/doctor-slots/release",
+        "body": { "mode": "raw", "raw": "{\n  \"holdToken\": \"{{holdToken}}\"\n}" }
+      }
+    },
+    {
+      "name": "20. Doctor Self Profile",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/doctors/me" }
+    },
+    {
+      "name": "21. Doctor Dashboard",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/doctor-dashboard" }
+    },
+    {
+      "name": "22. Doctor Report Catalog",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/doctor-reports/catalog" }
+    },
+    {
+      "name": "23. Public Doctor Listing",
+      "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/public/doctors" }
+    }
+  ]
+}

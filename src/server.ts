@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { realtimeService } from './modules/communication-management/realtime.service.js';
 
 let server: Server | null = null;
 let isShuttingDown = false;
@@ -30,6 +31,7 @@ async function shutdown(signal: string, exitCode = 0): Promise<void> {
       logger.info('HTTP server closed');
     }
 
+    await realtimeService.close();
     await disconnectDatabase();
     clearTimeout(forceExitTimer);
     logger.info('Shutdown complete');
@@ -60,6 +62,7 @@ async function bootstrap(): Promise<void> {
       `${env.APP_NAME} server started`,
     );
   });
+  realtimeService.attach(server);
 
   server.on('error', (err) => {
     logger.fatal({ err: { name: err.name, message: err.message } }, 'HTTP server failed to start');

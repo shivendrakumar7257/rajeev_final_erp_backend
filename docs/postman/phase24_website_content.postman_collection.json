@@ -1,0 +1,22 @@
+{
+  "info": {
+    "name": "Phase 24 — Website Content (Blog, Event & Gallery)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "erpToken", "value": "" },
+    { "key": "websiteId", "value": "" },
+    { "key": "websiteCode", "value": "DRW-CLINIC" }
+  ],
+  "item": [
+    { "name": "Create Blog Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Wellness Tips\",\"description\":\"Educational wellness articles\"}" }, "url": "{{baseUrl}}/website-hub/blog-categories/{{websiteId}}" } },
+    { "name": "Create Blog Draft", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"title\":\"Understanding Holistic Care\",\"detailedContent\":\"<p>Educational overview content.</p>\",\"authorName\":\"Dr. Demo Author\"}" }, "url": "{{baseUrl}}/website-hub/blogs/{{websiteId}}" } },
+    { "name": "Publish Blog", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/website-hub/blogs/{{websiteId}}/<BLOG_ID>/publish" } },
+    { "name": "Public Blogs", "request": { "method": "GET", "url": "{{baseUrl}}/public/websites/{{websiteCode}}/blogs" } },
+    { "name": "Create Event (Clinic Only)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"title\":\"Community Health Camp\",\"fullDescription\":\"<p>Synthetic event details.</p>\",\"eventDate\":\"2027-02-15\",\"startTime\":\"10:00\",\"endTime\":\"14:00\",\"eventMode\":\"OFFLINE\",\"city\":\"Ranchi\"}" }, "url": "{{baseUrl}}/website-hub/events/{{websiteId}}" } },
+    { "name": "Public Upcoming Events", "request": { "method": "GET", "url": "{{baseUrl}}/public/websites/{{websiteCode}}/upcoming-events" } },
+    { "name": "Create Gallery Album", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Clinic Inauguration\",\"category\":\"Events\"}" }, "url": "{{baseUrl}}/website-hub/gallery/{{websiteId}}/albums" } },
+    { "name": "Public Gallery", "request": { "method": "GET", "url": "{{baseUrl}}/public/websites/{{websiteCode}}/gallery" } }
+  ]
+}

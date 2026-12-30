@@ -1,0 +1,82 @@
+{
+  "info": {
+    "_postman_id": "phase17-patient-management-collection",
+    "name": "Rajeev ERP — Phase 17 Centralized Patient Management",
+    "description": "Complete API collection for Phase 17 Centralized Patient Management Module (Dr. Rajeev's Abhi Healthcare). Uses synthetic placeholder variables — no real credentials or patient data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "erpModuleId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "secondBranchId", "value": "" },
+    { "key": "doctorId", "value": "" },
+    { "key": "patientId", "value": "" },
+    { "key": "uhid", "value": "DRW-2026-000001" },
+    { "key": "secondPatientId", "value": "" },
+    { "key": "repId", "value": "" },
+    { "key": "consentId", "value": "" },
+    { "key": "mergeRequestId", "value": "" },
+    { "key": "importBatchId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Configuration & RBAC",
+      "item": [
+        { "name": "Configure Patient Module", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/configuration", "body": { "mode": "raw", "raw": "{\n  \"erpModuleId\": \"{{erpModuleId}}\",\n  \"uhidPrefix\": \"DRW\",\n  \"uhidPadding\": 6,\n  \"uhidUseYear\": true,\n  \"defaultTimezone\": \"Asia/Kolkata\"\n}" } } },
+        { "name": "Get Patient Module Configuration", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/configuration" } },
+        { "name": "Get My Effective Access", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/my-access" } },
+        { "name": "Get Integration Status", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/integrations/status" } }
+      ]
+    },
+    {
+      "name": "2. Registration & Directory",
+      "item": [
+        { "name": "Full Patient Registration", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients", "body": { "mode": "raw", "raw": "{\n  \"registrationBranchId\": \"{{branchId}}\",\n  \"registrationSource\": \"WEBSITE\",\n  \"firstName\": \"Rahul\",\n  \"lastName\": \"Kumar\",\n  \"dateOfBirth\": \"1995-05-12\",\n  \"gender\": \"MALE\",\n  \"bloodGroup\": \"B_POS\",\n  \"occupation\": \"Software Engineer\",\n  \"preferredLanguage\": \"Hindi\",\n  \"mobileNumber\": \"+919876543210\",\n  \"whatsappNumber\": \"+919876543210\",\n  \"email\": \"rahul@example.com\"\n}" } } },
+        { "name": "Quick Walk-In Registration", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/quick-register", "body": { "mode": "raw", "raw": "{\n  \"registrationBranchId\": \"{{branchId}}\",\n  \"firstName\": \"Aarav\",\n  \"lastName\": \"Kumar\",\n  \"approximateAge\": 5,\n  \"gender\": \"MALE\",\n  \"mobileNumber\": \"+919876543210\"\n}" } } },
+        { "name": "Search Patients", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/search?search=Rahul&page=1&limit=20" } },
+        { "name": "Lookup By UHID", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/by-uhid/{{uhid}}" } },
+        { "name": "Get Patient Profile", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/{{patientId}}" } }
+      ]
+    },
+    {
+      "name": "3. Contacts, Addresses & Verification",
+      "item": [
+        { "name": "Add Patient Contact", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/contacts", "body": { "mode": "raw", "raw": "{\n  \"contactType\": \"ALTERNATE_MOBILE\",\n  \"contactValue\": \"+919811112222\",\n  \"isPrimary\": true\n}" } } },
+        { "name": "Add Patient Address", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/addresses", "body": { "mode": "raw", "raw": "{\n  \"addressType\": \"CURRENT\",\n  \"addressLine1\": \"12 Example Road\",\n  \"city\": \"New Delhi\",\n  \"state\": \"Delhi\",\n  \"country\": \"India\",\n  \"postalCode\": \"110001\",\n  \"isPrimary\": true\n}" } } },
+        { "name": "Add Emergency Contact", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/emergency-contacts", "body": { "mode": "raw", "raw": "{\n  \"name\": \"Priya Kumar\",\n  \"relationship\": \"SPOUSE\",\n  \"mobile\": \"+919876543211\",\n  \"isPrimary\": true\n}" } } },
+        { "name": "Send OTP Challenge", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patient-verification/send-otp", "body": { "mode": "raw", "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"channel\": \"MOBILE\",\n  \"contactValue\": \"+919876543210\",\n  \"purpose\": \"MOBILE_VERIFY\"\n}" } } }
+      ]
+    },
+    {
+      "name": "4. Family, Guardians & Multi-Branch",
+      "item": [
+        { "name": "Create Family Relationship", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/family", "body": { "mode": "raw", "raw": "{\n  \"toPatientId\": \"{{secondPatientId}}\",\n  \"relationshipType\": \"SON\"\n}" } } },
+        { "name": "Grant Representative Authorization", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/representatives", "body": { "mode": "raw", "raw": "{\n  \"representativeName\": \"Priya Kumar\",\n  \"relationship\": \"SPOUSE\",\n  \"authorityType\": \"FAMILY_REPRESENTATIVE\",\n  \"scopes\": [\"BOOK_APPOINTMENT\", \"VIEW_APPOINTMENTS\"],\n  \"approveImmediately\": true\n}" } } },
+        { "name": "Link Patient To Second Branch", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/branches", "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{secondBranchId}}\",\n  \"relationshipType\": \"TREATMENT\"\n}" } } },
+        { "name": "Grant Doctor Care Relationship", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/care-relationships", "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"sourceType\": \"ASSIGNED\"\n}" } } }
+      ]
+    },
+    {
+      "name": "5. Clinical History, Allergies, Consents, ID Cards & Timeline",
+      "item": [
+        { "name": "Add Medical History", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/medical-history", "body": { "mode": "raw", "raw": "{\n  \"historyCategory\": \"CHRONIC_CONDITION\",\n  \"conditionName\": \"Seasonal Allergic Rhinitis\",\n  \"source\": \"PATIENT_REPORTED\"\n}" } } },
+        { "name": "Add Allergy", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/allergies", "body": { "mode": "raw", "raw": "{\n  \"allergenName\": \"Dust Mites\",\n  \"allergenType\": \"ENVIRONMENTAL\",\n  \"allergyState\": \"KNOWN_ALLERGY\",\n  \"severity\": \"MODERATE\"\n}" } } },
+        { "name": "Record Consent", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/consents", "body": { "mode": "raw", "raw": "{\n  \"consentType\": \"CLINICAL_TREATMENT\",\n  \"consentPurpose\": \"Clinical consultation and treatment consent\",\n  \"consentTextSnapshot\": \"I consent to homoeopathic consultation at Dr. Rajeev's Abhi Healthcare.\",\n  \"consentMethod\": \"DIGITAL_SIGNATURE\",\n  \"grantedBy\": \"Rahul Kumar\"\n}" } } },
+        { "name": "Generate Patient ID Card", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/{{patientId}}/id-card", "body": { "mode": "raw", "raw": "{ \"layout\": \"CR80\" }" } } },
+        { "name": "Get Patient Timeline", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patients/{{patientId}}/timeline?limit=30" } }
+      ]
+    },
+    {
+      "name": "6. Duplicates, Merge, Import, Export & Reports",
+      "item": [
+        { "name": "Check Duplicates", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/check-duplicates", "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Rahul\",\n  \"lastName\": \"Kumar\",\n  \"mobileNumber\": \"+919876543210\"\n}" } } },
+        { "name": "Create Merge Request", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/patients/merge-requests", "body": { "mode": "raw", "raw": "{\n  \"sourcePatientId\": \"{{secondPatientId}}\",\n  \"targetPatientId\": \"{{patientId}}\",\n  \"reason\": \"Confirmed duplicate registration by staff review.\"\n}" } } },
+        { "name": "Download Import Template", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patient-import/template?format=xlsx" } },
+        { "name": "Export Directory CSV", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patient-export?format=csv" } },
+        { "name": "Patient Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/patient-dashboard" } }
+      ]
+    }
+  ]
+}

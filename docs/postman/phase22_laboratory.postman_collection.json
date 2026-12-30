@@ -1,0 +1,28 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Phase 22 Laboratory Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Administrative Laboratory Management endpoints for Dr. Rajeev's Abhi Healthcare ERP"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "staffToken", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "patientId", "value": "" },
+    { "key": "labModuleId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "reportId", "value": "" }
+  ],
+  "item": [
+    { "name": "Configure Lab Module", "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/lab/configuration", "body": { "mode": "raw", "raw": "{\"erpModuleId\":\"{{labModuleId}}\",\"orderPrefix\":\"LAB\",\"reportPrefix\":\"LREP\"}" } } },
+    { "name": "Create Category", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/lab/categories", "body": { "mode": "raw", "raw": "{\"categoryCode\":\"HAEM\",\"categoryName\":\"Haematology\"}" } } },
+    { "name": "List Tests", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/tests?page=1&limit=20" } },
+    { "name": "Price Preview", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/lab/prices/preview", "body": { "mode": "raw", "raw": "{\"branchId\":\"{{branchId}}\",\"testIds\":[],\"packageIds\":[]}" } } },
+    { "name": "Create Lab Order", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/lab/orders", "body": { "mode": "raw", "raw": "{\"branchId\":\"{{branchId}}\",\"patientId\":\"{{patientId}}\",\"autoGenerateInvoice\":true,\"testIds\":[]}" } } },
+    { "name": "Download Order Label PDF", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/orders/{{orderId}}/label-pdf" } },
+    { "name": "Approve Report (Authorized Signer)", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/reports/{{reportId}}/approve" } },
+    { "name": "Release Report", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/reports/{{reportId}}/release" } },
+    { "name": "Lab Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/dashboard" } },
+    { "name": "Export Daily Orders CSV", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/analytics/daily-orders/export?format=csv" } }
+  ]
+}

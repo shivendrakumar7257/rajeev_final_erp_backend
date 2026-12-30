@@ -1,0 +1,18 @@
+{
+  "info": {
+    "name": "Phase 24 — Complete Multi-Website E2E",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "End-to-end validation scenarios covering all 5 websites, cross-website isolation, Medicine Store checkout, bulk import, and Wellness Academy protected content."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "erpToken", "value": "" }
+  ],
+  "item": [
+    { "name": "1. Verify Health", "request": { "method": "GET", "url": "http://localhost:5000/health/ready" } },
+    { "name": "2. Sidebar Selector", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{erpToken}}" }], "url": "{{baseUrl}}/website-hub/selector" } },
+    { "name": "3. Clinic Public Blogs", "request": { "method": "GET", "url": "{{baseUrl}}/public/websites/DRW-CLINIC/blogs" } },
+    { "name": "4. Store Public Products", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "DRW-MEDICINE" }], "url": "{{baseUrl}}/store/products" } },
+    { "name": "5. Academy Public Courses", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "DRW-ACADEMY" }], "url": "{{baseUrl}}/academy/courses" } }
+  ]
+}

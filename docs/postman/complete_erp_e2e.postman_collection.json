@@ -1,0 +1,20 @@
+{
+  "info": {
+    "name": "Rajeev ERP — Complete E2E Workflow (Phases 1–23)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "End-to-end verification collection covering Staff Login, Unified Workspaces, Lab Order/Report Lifecycle, and Patient Portal Isolation"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "staffToken", "value": "" },
+    { "key": "portalToken", "value": "" }
+  ],
+  "item": [
+    { "name": "1. Health Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/health/live" } },
+    { "name": "2. Health Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" } },
+    { "name": "3. Staff Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/auth/login", "body": { "mode": "raw", "raw": "{\"identifier\":\"admin@example.com\",\"password\":\"REPLACE\"}" } } },
+    { "name": "4. Unified Workspaces", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/auth/workspaces" } },
+    { "name": "5. Lab Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }], "url": "{{baseUrl}}/api/v1/lab/dashboard" } },
+    { "name": "6. Patient Portal Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{portalToken}}" }], "url": "{{baseUrl}}/api/v1/patient-portal/dashboard" } }
+  ]
+}

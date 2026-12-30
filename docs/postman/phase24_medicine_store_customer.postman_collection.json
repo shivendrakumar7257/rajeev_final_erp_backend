@@ -1,0 +1,22 @@
+{
+  "info": {
+    "name": "Phase 24 — Medicine Store Customer",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "websiteCode", "value": "DRW-MEDICINE" },
+    { "key": "storeToken", "value": "" },
+    { "key": "guestToken", "value": "" }
+  ],
+  "item": [
+    { "name": "Create Guest Session", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }], "url": "{{baseUrl}}/store/auth/guest-session" } },
+    { "name": "Customer Signup", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"fullName\":\"Demo Customer\",\"email\":\"cust@example.com\",\"password\":\"StrongDemoPass!1234\"}" }, "url": "{{baseUrl}}/store/auth/signup" } },
+    { "name": "Customer Login (with Guest Cart Merge)", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "X-Guest-Token", "value": "{{guestToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"cust@example.com\",\"password\":\"StrongDemoPass!1234\"}" }, "url": "{{baseUrl}}/store/auth/login" } },
+    { "name": "Browse Public Products", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }], "url": "{{baseUrl}}/store/products" } },
+    { "name": "Add Item to Cart", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "X-Guest-Token", "value": "{{guestToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"productId\":\"<PRODUCT_ID>\",\"quantity\":1}" }, "url": "{{baseUrl}}/store/cart/items" } },
+    { "name": "Checkout (COD)", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "X-Guest-Token", "value": "{{guestToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"paymentMethod\":\"COD\",\"idempotencyKey\":\"chk-demo-1\",\"shippingAddress\":{\"fullName\":\"Demo Buyer\",\"mobile\":\"9876543210\",\"addressLine1\":\"123 Demo St\",\"city\":\"Ranchi\",\"state\":\"Jharkhand\",\"pincode\":\"834001\"}}" }, "url": "{{baseUrl}}/store/checkout" } },
+    { "name": "My Orders", "request": { "method": "GET", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Authorization", "value": "Bearer {{storeToken}}" }], "url": "{{baseUrl}}/store/orders" } },
+    { "name": "Submit Contact Enquiry", "request": { "method": "POST", "header": [{ "key": "X-Website-Code", "value": "{{websiteCode}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"name\":\"Demo Visitor\",\"email\":\"visitor@example.com\",\"subject\":\"Order Help\",\"message\":\"Synthetic enquiry message.\"}" }, "url": "{{baseUrl}}/store/contact" } }
+  ]
+}
