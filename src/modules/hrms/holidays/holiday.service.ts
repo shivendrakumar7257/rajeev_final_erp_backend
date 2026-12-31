@@ -2,8 +2,9 @@ import ExcelJS from 'exceljs';
 import type { HolidayType, Prisma } from '@prisma/client';
 import { prisma } from '../../../config/database.js';
 import { env } from '../../../config/env.js';
-import { ApiError } from '../../../utils/apiError.js';
+import { ApiError, type ValidationErrorDetail } from '../../../utils/apiError.js';
 import type { AdminAuthorizationContext, RequestAuditMeta } from '../../admins/admin.types.js';
+import type { PrismaDbClient } from '../../audit/audit.repository.js';
 import { auditService } from '../../audit/audit.service.js';
 import { hrmsAccessService } from '../access/hrms-access.service.js';
 import { getTrustedServerNow } from '../attendance/clock.js';
@@ -17,7 +18,315 @@ import {
   type ExportColumn,
 } from '../phase10/phase10.helpers.js';
 
+export interface OptionalHolidayQuotaDto {
+  calendarId: string;
+  calendarName: string;
+  year: number;
+  calendarIsActive: boolean;
+  maxOptionalHolidays: number;
+  totalAllowed: number | null;
+  isUnlimited: boolean;
+  selectedCount: number;
+  pendingCount: number;
+  usedCount: number;
+  upcomingSelectedCount: number;
+  remainingAllowance: number | null;
+  optionalDeadline: string | null;
+  isDeadlinePassed: boolean;
+  canSelectMore: boolean;
+}
+
+export interface HolidayCalendarDependencyCounts {
+  holidays: number;
+  activeHolidays: number;
+  softDeletedHolidays: number;
+  optionalHolidaySelections: number;
+  activeOptionalSelections: number;
+  holidayDutyAssignments: number;
+  holidayImportBatches: number;
+  leaveRequestDays: number;
+  effectiveAttendanceDays: number;
+  payrollRunEmployees: number;
+  doctorScheduleExceptions: number;
+  doctorAvailabilityBlocks: number;
+  appointmentAffectedBookings: number;
+}
+
 export class HolidayService {
+  // ==========================================================================
+  // Internal Authorization & Dependency Helpers
+  // ==========================================================================
+
+  private async assertCalendarBranchScope(
+    auth: AdminAuthorizationContext,
+    calendarId: string,
+    action: 'READ' | 'WRITE',
+    db: PrismaDbClient = prisma,
+  ): Promise<void> {
+    if (auth.isSuperAdmin) return;
+    const scope = await hrmsAccessService.getAccessibleHrBranches(auth.userId, 'HR_HOLIDAY_MANAGEMENT', action, db);
+    if (scope.branchIds.length === 0) {
+      throw ApiError.forbidden(`You do not have HR_HOLIDAY_MANAGEMENT ${action} permission for any branch`, 'FORBIDDEN');
+    }
+    const branchHolidays = await db.holiday.findMany({
+      where: {
+        organizationId: auth.organizationId,
+        calendarId,
+        isOrgWide: false,
+      },
+      select: { branches: { select: { branchId: true } } },
+    });
+    const allowedSet = new Set(scope.branchIds);
+    for (const holiday of branchHolidays) {
+      for (const b of holiday.branches) {
+        if (!allowedSet.has(b.branchId)) {
+          throw ApiError.forbidden(
+            'You do not have permission for all branches referenced by this holiday calendar',
+            'CALENDAR_BRANCH_SCOPE_DENIED',
+          );
+        }
+      }
+    }
+  }
+
+  private async inspectCalendarDependencies(
+    organizationId: string,
+    calendarId: string,
+    db: PrismaDbClient = prisma,
+  ): Promise<HolidayCalendarDependencyCounts> {
+    const holidays = await db.holiday.findMany({
+      where: { organizationId, calendarId },
+      select: { id: true, startDate: true, endDate: true, deletedAt: true },
+    });
+    const activeHolidays = holidays.filter((h) => h.deletedAt === null).length;
+    const softDeletedHolidays = holidays.length - activeHolidays;
+    const holidayIds = holidays.map((h) => h.id);
+
+    const [
+      optionalHolidaySelections,
+      activeOptionalSelections,
+      holidayDutyAssignments,
+      holidayImportBatches,
+    ] = await Promise.all([
+      db.optionalHolidaySelection.count({ where: { organizationId, calendarId } }),
+      db.optionalHolidaySelection.count({
+        where: { organizationId, calendarId, status: { in: ['PENDING_APPROVAL', 'SELECTED'] } },
+      }),
+      db.holidayDutyAssignment.count({ where: { organizationId, holiday: { calendarId } } }),
+      db.holidayImportBatch.count({ where: { organizationId, calendarId } }),
+    ]);
+
+    let leaveRequestDays = 0;
+    let effectiveAttendanceDays = 0;
+    let payrollRunEmployees = 0;
+    let doctorScheduleExceptions = 0;
+    let doctorAvailabilityBlocks = 0;
+    let appointmentAffectedBookings = 0;
+
+    if (holidays.length > 0) {
+      const dateRanges = holidays.map((h) => ({ gte: h.startDate, lte: h.endDate }));
+
+      [
+        leaveRequestDays,
+        effectiveAttendanceDays,
+        payrollRunEmployees,
+        doctorScheduleExceptions,
+        doctorAvailabilityBlocks,
+        appointmentAffectedBookings,
+      ] = await Promise.all([
+        db.leaveRequestDay.count({
+          where: {
+            isHoliday: true,
+            leaveRequest: { organizationId },
+            OR: dateRanges.map((r) => ({ businessDate: r })),
+          },
+        }),
+        db.effectiveAttendanceDay.count({
+          where: {
+            organizationId,
+            isHoliday: true,
+            OR: dateRanges.map((r) => ({ dutyDate: r })),
+          },
+        }),
+        db.payrollRunEmployee.count({
+          where: {
+            organizationId,
+            paidHolidayUnits: { gt: 0 },
+            payrollRun: {
+              payrollPeriod: {
+                OR: holidays.map((h) => ({
+                  periodStart: { lte: h.endDate },
+                  periodEnd: { gte: h.startDate },
+                })),
+              },
+            },
+          },
+        }),
+        db.doctorScheduleException.count({
+          where: {
+            sourceType: 'HRMS_HOLIDAY',
+            sourceRefId: { in: holidayIds },
+            schedule: { organizationId },
+          },
+        }),
+        db.doctorAvailabilityBlock.count({
+          where: {
+            organizationId,
+            blockType: 'HOLIDAY',
+            sourceRefId: { in: holidayIds },
+          },
+        }),
+        db.appointmentAffectedBooking.count({
+          where: {
+            organizationId,
+            sourceType: 'BRANCH_HOLIDAY',
+            sourceRefId: { in: holidayIds },
+          },
+        }),
+      ]);
+    }
+
+    return {
+      holidays: holidays.length,
+      activeHolidays,
+      softDeletedHolidays,
+      optionalHolidaySelections,
+      activeOptionalSelections,
+      holidayDutyAssignments,
+      holidayImportBatches,
+      leaveRequestDays,
+      effectiveAttendanceDays,
+      payrollRunEmployees,
+      doctorScheduleExceptions,
+      doctorAvailabilityBlocks,
+      appointmentAffectedBookings,
+    };
+  }
+
+  private buildDependencyConflictErrors(deps: HolidayCalendarDependencyCounts): ValidationErrorDetail[] {
+    const errors: ValidationErrorDetail[] = [];
+    if (deps.holidays > 0) {
+      errors.push({
+        field: 'holidays',
+        message: `${deps.holidays} holiday record(s) exist (${deps.activeHolidays} active, ${deps.softDeletedHolidays} deleted)`,
+      });
+    }
+    if (deps.optionalHolidaySelections > 0) {
+      errors.push({
+        field: 'optionalHolidaySelections',
+        message: `${deps.optionalHolidaySelections} employee optional holiday selection record(s) exist (${deps.activeOptionalSelections} active)`,
+      });
+    }
+    if (deps.holidayDutyAssignments > 0) {
+      errors.push({
+        field: 'holidayDutyAssignments',
+        message: `${deps.holidayDutyAssignments} holiday duty assignment record(s) exist`,
+      });
+    }
+    if (deps.holidayImportBatches > 0) {
+      errors.push({
+        field: 'holidayImportBatches',
+        message: `${deps.holidayImportBatches} holiday import batch record(s) exist`,
+      });
+    }
+    if (deps.leaveRequestDays > 0) {
+      errors.push({
+        field: 'leaveRequestDays',
+        message: `${deps.leaveRequestDays} leave request day record(s) reference holiday dates in this calendar`,
+      });
+    }
+    if (deps.effectiveAttendanceDays > 0) {
+      errors.push({
+        field: 'effectiveAttendanceDays',
+        message: `${deps.effectiveAttendanceDays} attendance reconciliation record(s) reference holiday dates in this calendar`,
+      });
+    }
+    if (deps.payrollRunEmployees > 0) {
+      errors.push({
+        field: 'payrollRunEmployees',
+        message: `${deps.payrollRunEmployees} payroll record(s) reference paid holiday units in overlapping period(s)`,
+      });
+    }
+    if (deps.doctorScheduleExceptions > 0) {
+      errors.push({
+        field: 'doctorScheduleExceptions',
+        message: `${deps.doctorScheduleExceptions} doctor schedule exception record(s) reference holidays in this calendar`,
+      });
+    }
+    if (deps.doctorAvailabilityBlocks > 0) {
+      errors.push({
+        field: 'doctorAvailabilityBlocks',
+        message: `${deps.doctorAvailabilityBlocks} doctor availability block record(s) reference holidays in this calendar`,
+      });
+    }
+    if (deps.appointmentAffectedBookings > 0) {
+      errors.push({
+        field: 'appointmentAffectedBookings',
+        message: `${deps.appointmentAffectedBookings} appointment impact record(s) reference holidays in this calendar`,
+      });
+    }
+    return errors;
+  }
+
+  private buildQuotaDto(
+    calendar: {
+      id: string;
+      calendarName: string;
+      year: number;
+      isActive: boolean;
+      maxOptionalHolidays: number;
+      optionalDeadline: Date | null;
+    },
+    selections: Array<{
+      status: string;
+      holiday: { endDate: Date };
+    }>,
+    todayIso: string,
+  ): OptionalHolidayQuotaDto {
+    const isUnlimited = calendar.maxOptionalHolidays === 0;
+    const totalAllowed = isUnlimited ? null : calendar.maxOptionalHolidays;
+    let pendingCount = 0;
+    let usedCount = 0;
+    let upcomingSelectedCount = 0;
+
+    for (const sel of selections) {
+      if (sel.status === 'PENDING_APPROVAL') {
+        pendingCount += 1;
+      } else if (sel.status === 'SELECTED') {
+        if (formatDateOnly(sel.holiday.endDate) < todayIso) {
+          usedCount += 1;
+        } else {
+          upcomingSelectedCount += 1;
+        }
+      }
+    }
+
+    const selectedCount = pendingCount + usedCount + upcomingSelectedCount;
+    const remainingAllowance = totalAllowed === null ? null : Math.max(0, totalAllowed - selectedCount);
+    const optionalDeadline = calendar.optionalDeadline ? formatDateOnly(calendar.optionalDeadline) : null;
+    const isDeadlinePassed = optionalDeadline !== null && optionalDeadline < todayIso;
+    const canSelectMore =
+      calendar.isActive && !isDeadlinePassed && (totalAllowed === null || selectedCount < totalAllowed);
+
+    return {
+      calendarId: calendar.id,
+      calendarName: calendar.calendarName,
+      year: calendar.year,
+      calendarIsActive: calendar.isActive,
+      maxOptionalHolidays: calendar.maxOptionalHolidays,
+      totalAllowed,
+      isUnlimited,
+      selectedCount,
+      pendingCount,
+      usedCount,
+      upcomingSelectedCount,
+      remainingAllowance,
+      optionalDeadline,
+      isDeadlinePassed,
+      canSelectMore,
+    };
+  }
+
   // ==========================================================================
   // Holiday Calendars
   // ==========================================================================
@@ -33,6 +342,21 @@ export class HolidayService {
     },
     meta: RequestAuditMeta,
   ) {
+    const duplicate = await prisma.holidayCalendar.findFirst({
+      where: {
+        organizationId: auth.organizationId,
+        year: input.year,
+        calendarName: { equals: input.calendarName, mode: 'insensitive' },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw ApiError.conflict(
+        `A holiday calendar named "${input.calendarName}" already exists for year ${input.year}`,
+        'DUPLICATE_HOLIDAY_CALENDAR',
+      );
+    }
+
     const cal = await prisma.holidayCalendar.create({
       data: {
         organizationId: auth.organizationId,
@@ -53,14 +377,28 @@ export class HolidayService {
       requestId: meta.requestId,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
-      metadata: { year: cal.year },
+      metadata: { year: cal.year, calendarName: cal.calendarName, maxOptionalHolidays: cal.maxOptionalHolidays },
     });
     return cal;
   }
 
-  public async listCalendars(auth: AdminAuthorizationContext, year?: number) {
+  public async listCalendars(
+    auth: AdminAuthorizationContext,
+    filter?: number | { year?: number; isActive?: boolean; includeInactive?: boolean },
+  ) {
+    const opts = typeof filter === 'number' ? { year: filter } : (filter ?? {});
+    const where: Prisma.HolidayCalendarWhereInput = {
+      organizationId: auth.organizationId,
+      ...(opts.year !== undefined ? { year: opts.year } : {}),
+    };
+    if (opts.isActive !== undefined) {
+      where.isActive = opts.isActive;
+    } else if (opts.includeInactive === false) {
+      where.isActive = true;
+    }
+
     return prisma.holidayCalendar.findMany({
-      where: { organizationId: auth.organizationId, ...(year ? { year } : {}) },
+      where,
       include: { _count: { select: { holidays: true } } },
       orderBy: [{ year: 'desc' }, { calendarName: 'asc' }],
     });
@@ -73,6 +411,342 @@ export class HolidayService {
     });
     if (!cal) throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
     return cal;
+  }
+
+  public async updateCalendar(
+    auth: AdminAuthorizationContext,
+    id: string,
+    input: {
+      calendarName?: string;
+      year?: number;
+      description?: string | null;
+      maxOptionalHolidays?: number;
+      optionalDeadline?: string | null;
+      isActive?: boolean;
+      reason?: string;
+    },
+    meta: RequestAuditMeta,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "holiday_calendars"
+        WHERE "id" = ${id}::uuid AND "organization_id" = ${auth.organizationId}::uuid
+        FOR UPDATE
+      `;
+      if (locked.length === 0) {
+        throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+      }
+
+      const existing = await tx.holidayCalendar.findFirst({
+        where: { id, organizationId: auth.organizationId },
+      });
+      if (!existing) throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+
+      await this.assertCalendarBranchScope(auth, existing.id, 'WRITE', tx);
+
+      const nextName = input.calendarName ?? existing.calendarName;
+      const nextYear = input.year ?? existing.year;
+
+      if (
+        nextName.toLowerCase() !== existing.calendarName.toLowerCase() ||
+        nextYear !== existing.year
+      ) {
+        const duplicate = await tx.holidayCalendar.findFirst({
+          where: {
+            organizationId: auth.organizationId,
+            id: { not: existing.id },
+            year: nextYear,
+            calendarName: { equals: nextName, mode: 'insensitive' },
+          },
+          select: { id: true },
+        });
+        if (duplicate) {
+          throw ApiError.conflict(
+            `A holiday calendar named "${nextName}" already exists for year ${nextYear}`,
+            'DUPLICATE_HOLIDAY_CALENDAR',
+          );
+        }
+      }
+
+      if (input.year !== undefined && input.year !== existing.year) {
+        const yearStart = parseIsoDateOnly(`${input.year}-01-01`);
+        const yearEnd = parseIsoDateOnly(`${input.year}-12-31`);
+        const outOfYearCount = await tx.holiday.count({
+          where: {
+            organizationId: auth.organizationId,
+            calendarId: existing.id,
+            OR: [{ startDate: { lt: yearStart } }, { endDate: { gt: yearEnd } }],
+          },
+        });
+        if (outOfYearCount > 0) {
+          throw ApiError.conflict(
+            `Cannot change calendar year to ${input.year} because ${outOfYearCount} holiday record(s) fall outside ${input.year}`,
+            'HOLIDAY_CALENDAR_YEAR_CONFLICT',
+          );
+        }
+      }
+
+      if (
+        input.maxOptionalHolidays !== undefined &&
+        input.maxOptionalHolidays > 0 &&
+        input.maxOptionalHolidays !== existing.maxOptionalHolidays
+      ) {
+        const grouped = await tx.optionalHolidaySelection.groupBy({
+          by: ['employeeProfileId'],
+          where: {
+            organizationId: auth.organizationId,
+            calendarId: existing.id,
+            status: { in: ['PENDING_APPROVAL', 'SELECTED'] },
+          },
+          _count: { _all: true },
+        });
+        const maxActiveHeld = grouped.reduce((max, row) => Math.max(max, row._count._all), 0);
+        if (input.maxOptionalHolidays < maxActiveHeld) {
+          throw ApiError.conflict(
+            `Cannot reduce optional holiday quota to ${input.maxOptionalHolidays} because an employee already holds ${maxActiveHeld} active selection(s)`,
+            'OPTIONAL_HOLIDAY_QUOTA_CONFLICT',
+          );
+        }
+      }
+
+      const updated = await tx.holidayCalendar.update({
+        where: { id: existing.id },
+        data: {
+          ...(input.calendarName !== undefined ? { calendarName: input.calendarName } : {}),
+          ...(input.year !== undefined ? { year: input.year } : {}),
+          ...(input.description !== undefined ? { description: input.description } : {}),
+          ...(input.maxOptionalHolidays !== undefined ? { maxOptionalHolidays: input.maxOptionalHolidays } : {}),
+          ...(input.optionalDeadline !== undefined
+            ? { optionalDeadline: input.optionalDeadline ? parseIsoDateOnly(input.optionalDeadline) : null }
+            : {}),
+          ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        },
+        include: { _count: { select: { holidays: true } } },
+      });
+
+      const isArchiveToggle = input.isActive === false && existing.isActive === true;
+      const isRestoreToggle = input.isActive === true && existing.isActive === false;
+      const auditAction = isArchiveToggle
+        ? 'HOLIDAY_CANCELLED'
+        : isRestoreToggle
+          ? 'HOLIDAY_RESTORED'
+          : 'HOLIDAY_UPDATED';
+
+      await auditService.record(
+        {
+          organizationId: auth.organizationId,
+          actorId: auth.userId,
+          action: auditAction,
+          entityType: 'HolidayCalendar',
+          entityId: updated.id,
+          requestId: meta.requestId,
+          ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent,
+          metadata: {
+            calendarAction: isArchiveToggle
+              ? 'CALENDAR_ARCHIVED'
+              : isRestoreToggle
+                ? 'CALENDAR_RESTORED'
+                : 'CALENDAR_UPDATED',
+            reason: input.reason ?? null,
+            previous: {
+              calendarName: existing.calendarName,
+              year: existing.year,
+              description: existing.description,
+              maxOptionalHolidays: existing.maxOptionalHolidays,
+              optionalDeadline: existing.optionalDeadline ? formatDateOnly(existing.optionalDeadline) : null,
+              isActive: existing.isActive,
+            },
+            updated: {
+              calendarName: updated.calendarName,
+              year: updated.year,
+              description: updated.description,
+              maxOptionalHolidays: updated.maxOptionalHolidays,
+              optionalDeadline: updated.optionalDeadline ? formatDateOnly(updated.optionalDeadline) : null,
+              isActive: updated.isActive,
+            },
+          },
+        },
+        tx,
+      );
+
+      return updated;
+    });
+  }
+
+  public async archiveCalendar(
+    auth: AdminAuthorizationContext,
+    id: string,
+    reason: string | undefined,
+    meta: RequestAuditMeta,
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "holiday_calendars"
+        WHERE "id" = ${id}::uuid AND "organization_id" = ${auth.organizationId}::uuid
+        FOR UPDATE
+      `;
+      if (locked.length === 0) {
+        throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+      }
+
+      const existing = await tx.holidayCalendar.findFirst({
+        where: { id, organizationId: auth.organizationId },
+      });
+      if (!existing) throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+
+      await this.assertCalendarBranchScope(auth, existing.id, 'WRITE', tx);
+
+      const updated = existing.isActive
+        ? await tx.holidayCalendar.update({
+            where: { id: existing.id },
+            data: { isActive: false },
+            include: { _count: { select: { holidays: true } } },
+          })
+        : await tx.holidayCalendar.findUniqueOrThrow({
+            where: { id: existing.id },
+            include: { _count: { select: { holidays: true } } },
+          });
+
+      if (existing.isActive) {
+        await auditService.record(
+          {
+            organizationId: auth.organizationId,
+            actorId: auth.userId,
+            action: 'HOLIDAY_CANCELLED',
+            entityType: 'HolidayCalendar',
+            entityId: updated.id,
+            requestId: meta.requestId,
+            ipAddress: meta.ipAddress,
+            userAgent: meta.userAgent,
+            metadata: {
+              calendarAction: 'CALENDAR_ARCHIVED',
+              calendarName: updated.calendarName,
+              year: updated.year,
+              reason: reason ?? null,
+            },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
+  }
+
+  public async restoreCalendar(auth: AdminAuthorizationContext, id: string, meta: RequestAuditMeta) {
+    return prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "holiday_calendars"
+        WHERE "id" = ${id}::uuid AND "organization_id" = ${auth.organizationId}::uuid
+        FOR UPDATE
+      `;
+      if (locked.length === 0) {
+        throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+      }
+
+      const existing = await tx.holidayCalendar.findFirst({
+        where: { id, organizationId: auth.organizationId },
+      });
+      if (!existing) throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+
+      await this.assertCalendarBranchScope(auth, existing.id, 'WRITE', tx);
+
+      const updated = !existing.isActive
+        ? await tx.holidayCalendar.update({
+            where: { id: existing.id },
+            data: { isActive: true },
+            include: { _count: { select: { holidays: true } } },
+          })
+        : await tx.holidayCalendar.findUniqueOrThrow({
+            where: { id: existing.id },
+            include: { _count: { select: { holidays: true } } },
+          });
+
+      if (!existing.isActive) {
+        await auditService.record(
+          {
+            organizationId: auth.organizationId,
+            actorId: auth.userId,
+            action: 'HOLIDAY_RESTORED',
+            entityType: 'HolidayCalendar',
+            entityId: updated.id,
+            requestId: meta.requestId,
+            ipAddress: meta.ipAddress,
+            userAgent: meta.userAgent,
+            metadata: {
+              calendarAction: 'CALENDAR_RESTORED',
+              calendarName: updated.calendarName,
+              year: updated.year,
+            },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
+  }
+
+  public async deleteCalendar(auth: AdminAuthorizationContext, id: string, meta: RequestAuditMeta) {
+    return prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "holiday_calendars"
+        WHERE "id" = ${id}::uuid AND "organization_id" = ${auth.organizationId}::uuid
+        FOR UPDATE
+      `;
+      if (locked.length === 0) {
+        throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+      }
+
+      const existing = await tx.holidayCalendar.findFirst({
+        where: { id, organizationId: auth.organizationId },
+      });
+      if (!existing) throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+
+      await this.assertCalendarBranchScope(auth, existing.id, 'WRITE', tx);
+
+      const dependencies = await this.inspectCalendarDependencies(auth.organizationId, existing.id, tx);
+      const blockerErrors = this.buildDependencyConflictErrors(dependencies);
+      if (blockerErrors.length > 0) {
+        throw new ApiError({
+          statusCode: 409,
+          code: 'HOLIDAY_CALENDAR_HAS_DEPENDENCIES',
+          message:
+            'Holiday calendar cannot be deleted because dependent historical records exist. Archive it instead to preserve history.',
+          errors: blockerErrors,
+        });
+      }
+
+      await tx.holidayCalendar.delete({ where: { id: existing.id } });
+
+      await auditService.record(
+        {
+          organizationId: auth.organizationId,
+          actorId: auth.userId,
+          action: 'HOLIDAY_DELETED',
+          entityType: 'HolidayCalendar',
+          entityId: existing.id,
+          requestId: meta.requestId,
+          ipAddress: meta.ipAddress,
+          userAgent: meta.userAgent,
+          metadata: {
+            calendarAction: 'CALENDAR_DELETED',
+            calendarName: existing.calendarName,
+            year: existing.year,
+            maxOptionalHolidays: existing.maxOptionalHolidays,
+          },
+        },
+        tx,
+      );
+
+      return {
+        id: existing.id,
+        calendarName: existing.calendarName,
+        year: existing.year,
+        deleted: true,
+      };
+    });
   }
 
   // ==========================================================================
@@ -467,8 +1141,38 @@ export class HolidayService {
       if (!holiday) throw ApiError.notFound('Published holiday not found', 'HOLIDAY_NOT_FOUND');
       if (!holiday.isOptional) throw ApiError.badRequest('This holiday is not an optional holiday', 'NOT_OPTIONAL_HOLIDAY');
 
+      // Share-lock the calendar so concurrent updates/deletes cannot race quota checks
+      await tx.$queryRaw`
+        SELECT "id" FROM "holiday_calendars" WHERE "id" = ${holiday.calendarId}::uuid FOR SHARE
+      `;
+
+      const lockedCalendar = await tx.holidayCalendar.findUnique({
+        where: { id: holiday.calendarId },
+      });
+      if (!lockedCalendar) throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+      if (!lockedCalendar.isActive) {
+        throw ApiError.conflict(
+          'This holiday calendar is archived and no longer accepts optional holiday selections',
+          'HOLIDAY_CALENDAR_ARCHIVED',
+        );
+      }
+
+      if (!holiday.isOrgWide) {
+        const empBranchIds = new Set([
+          ...emp.departmentAssignments.map((d) => d.branchId),
+          ...emp.assignments.map((a) => a.branchId),
+        ]);
+        const eligible = holiday.branches.some((b) => empBranchIds.has(b.branchId));
+        if (!eligible) {
+          throw ApiError.forbidden(
+            'You are not eligible for this branch-specific optional holiday',
+            'HOLIDAY_BRANCH_NOT_ELIGIBLE',
+          );
+        }
+      }
+
       const todayIso = getTodayIsoDateUtc();
-      if (holiday.calendar.optionalDeadline && formatDateOnly(holiday.calendar.optionalDeadline) < todayIso) {
+      if (lockedCalendar.optionalDeadline && formatDateOnly(lockedCalendar.optionalDeadline) < todayIso) {
         throw ApiError.badRequest('Optional holiday selection deadline has passed', 'OPTIONAL_DEADLINE_PASSED');
       }
 
@@ -504,9 +1208,9 @@ export class HolidayService {
           status: { in: ['PENDING_APPROVAL', 'SELECTED'] },
         },
       });
-      if (holiday.calendar.maxOptionalHolidays > 0 && usedCount >= holiday.calendar.maxOptionalHolidays) {
+      if (lockedCalendar.maxOptionalHolidays > 0 && usedCount >= lockedCalendar.maxOptionalHolidays) {
         throw ApiError.conflict(
-          `Optional holiday quota of ${holiday.calendar.maxOptionalHolidays} exceeded`,
+          `Optional holiday quota of ${lockedCalendar.maxOptionalHolidays} exceeded`,
           'OPTIONAL_HOLIDAY_QUOTA_EXCEEDED',
         );
       }
@@ -847,6 +1551,152 @@ export class HolidayService {
       include: { branches: true },
       orderBy: { startDate: 'asc' },
     });
+  }
+
+  private async computeSelfOptionalContext(
+    auth: AdminAuthorizationContext,
+    query: { year?: number; calendarId?: string },
+  ) {
+    const emp = await requireAuthenticatedEmployee(auth.organizationId, auth.userId);
+    const branchIds = Array.from(
+      new Set([
+        ...emp.departmentAssignments.map((d) => d.branchId),
+        ...emp.assignments.map((a) => a.branchId),
+      ]),
+    );
+    const todayIso = getTodayIsoDateUtc();
+
+    if (query.calendarId) {
+      const requestedCal = await prisma.holidayCalendar.findFirst({
+        where: { id: query.calendarId, organizationId: auth.organizationId },
+      });
+      if (!requestedCal) {
+        throw ApiError.notFound('Holiday calendar not found', 'HOLIDAY_CALENDAR_NOT_FOUND');
+      }
+    }
+
+    const optionalHolidays = await prisma.holiday.findMany({
+      where: {
+        organizationId: auth.organizationId,
+        status: 'PUBLISHED',
+        deletedAt: null,
+        isOptional: true,
+        ...(query.calendarId ? { calendarId: query.calendarId } : {}),
+        ...(query.year ? { calendar: { year: query.year } } : {}),
+        OR: [{ isOrgWide: true }, { branches: { some: { branchId: { in: branchIds } } } }],
+      },
+      include: { branches: true },
+      orderBy: { startDate: 'asc' },
+    });
+
+    const referencedCalendarIds = Array.from(new Set(optionalHolidays.map((h) => h.calendarId)));
+    const calendarWhere: Prisma.HolidayCalendarWhereInput = {
+      organizationId: auth.organizationId,
+      ...(query.calendarId
+        ? { id: query.calendarId }
+        : query.year !== undefined
+          ? { year: query.year }
+          : referencedCalendarIds.length > 0
+            ? { id: { in: referencedCalendarIds } }
+            : { isActive: true }),
+    };
+
+    const calendars = await prisma.holidayCalendar.findMany({
+      where: calendarWhere,
+      orderBy: [{ isActive: 'desc' }, { year: 'desc' }, { calendarName: 'asc' }],
+    });
+
+    const targetCalendarIds = calendars.map((c) => c.id);
+    const activeSelections = targetCalendarIds.length
+      ? await prisma.optionalHolidaySelection.findMany({
+          where: {
+            organizationId: auth.organizationId,
+            employeeProfileId: emp.id,
+            calendarId: { in: targetCalendarIds },
+            status: { in: ['PENDING_APPROVAL', 'SELECTED'] },
+          },
+          include: {
+            holiday: { select: { id: true, endDate: true } },
+          },
+        })
+      : [];
+
+    const selectionsByCalendar = new Map<string, typeof activeSelections>();
+    const selectionByHolidayId = new Map<string, (typeof activeSelections)[number]>();
+    for (const sel of activeSelections) {
+      selectionByHolidayId.set(sel.holidayId, sel);
+      const list = selectionsByCalendar.get(sel.calendarId) ?? [];
+      list.push(sel);
+      selectionsByCalendar.set(sel.calendarId, list);
+    }
+
+    const quotaByCalendarId = new Map<string, OptionalHolidayQuotaDto>();
+    const quotas: OptionalHolidayQuotaDto[] = [];
+    for (const cal of calendars) {
+      const dto = this.buildQuotaDto(cal, selectionsByCalendar.get(cal.id) ?? [], todayIso);
+      quotaByCalendarId.set(cal.id, dto);
+      quotas.push(dto);
+    }
+
+    const primaryQuota: OptionalHolidayQuotaDto | null =
+      (query.calendarId ? quotaByCalendarId.get(query.calendarId) : undefined) ??
+      quotas.find((q) => q.calendarIsActive) ??
+      quotas[0] ??
+      null;
+
+    return { optionalHolidays, selectionByHolidayId, quotaByCalendarId, quotas, primaryQuota };
+  }
+
+  public async listSelfOptionalHolidaysWithQuota(
+    auth: AdminAuthorizationContext,
+    query: { year?: number; calendarId?: string } = {},
+  ) {
+    const ctx = await this.computeSelfOptionalContext(auth, query);
+    const items = ctx.optionalHolidays.map((h) => {
+      const sel = ctx.selectionByHolidayId.get(h.id);
+      return {
+        ...h,
+        isSelected: Boolean(sel),
+        selectionStatus: sel?.status ?? null,
+        quota: ctx.quotaByCalendarId.get(h.calendarId) ?? null,
+      };
+    });
+    return {
+      items,
+      primaryQuota: ctx.primaryQuota,
+      quotas: ctx.quotas,
+    };
+  }
+
+  public async getSelfOptionalHolidayQuota(
+    auth: AdminAuthorizationContext,
+    query: { year?: number; calendarId?: string } = {},
+  ) {
+    const ctx = await this.computeSelfOptionalContext(auth, query);
+    if (!ctx.primaryQuota) {
+      return {
+        calendarId: null,
+        calendarName: null,
+        year: query.year ?? null,
+        calendarIsActive: false,
+        maxOptionalHolidays: 0,
+        totalAllowed: null,
+        isUnlimited: false,
+        selectedCount: 0,
+        pendingCount: 0,
+        usedCount: 0,
+        upcomingSelectedCount: 0,
+        remainingAllowance: null,
+        optionalDeadline: null,
+        isDeadlinePassed: false,
+        canSelectMore: false,
+        quotas: ctx.quotas,
+      };
+    }
+    return {
+      ...ctx.primaryQuota,
+      quotas: ctx.quotas,
+    };
   }
 
   public async getDashboard(auth: AdminAuthorizationContext) {

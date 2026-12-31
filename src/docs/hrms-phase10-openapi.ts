@@ -209,10 +209,176 @@ export function buildHrmsPhase10OpenApiPaths(apiPrefix: string): Record<string, 
 
     // Holidays
     [`${p}/holiday-calendars`]: {
-      post: op('Holiday Calendars', 'Create holiday calendar', created('Created')),
-      get: op('Holiday Calendars', 'List holiday calendars', ok('List')),
+      post: {
+        ...op(
+          'Holiday Calendars',
+          'Create holiday calendar',
+          created('Holiday calendar created'),
+          'Requires HR_HOLIDAY_MANAGEMENT WRITE. Rejects duplicate case-insensitive (calendarName, year) within the organization with 409 DUPLICATE_HOLIDAY_CALENDAR. No new database migration required.',
+        ),
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['calendarName', 'year'],
+                properties: {
+                  calendarName: { type: 'string', minLength: 2, maxLength: 150, example: '2027 Main Hospital Calendar' },
+                  year: { type: 'integer', minimum: 2000, maximum: 2200, example: 2027 },
+                  description: { type: 'string', nullable: true, maxLength: 1000, example: 'Primary holiday calendar for all hospital branches' },
+                  maxOptionalHolidays: { type: 'integer', minimum: 0, maximum: 365, default: 0, description: '0 means unlimited optional holiday allowance', example: 2 },
+                  optionalDeadline: { type: 'string', format: 'date', nullable: true, example: '2027-11-30' },
+                },
+              },
+            },
+          },
+        },
+      },
+      get: {
+        ...op(
+          'Holiday Calendars',
+          'List holiday calendars',
+          ok('Holiday calendars fetched'),
+          'Requires HR_HOLIDAY_MANAGEMENT READ. Supports optional query filters year, isActive, and includeInactive.',
+        ),
+        parameters: [
+          { name: 'year', in: 'query', schema: { type: 'integer', minimum: 2000, maximum: 2200 } },
+          { name: 'isActive', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
+          { name: 'includeInactive', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } },
+        ],
+      },
     },
-    [`${p}/holiday-calendars/{id}`]: { get: op('Holiday Calendars', 'Get holiday calendar', ok('Detail')) },
+    [`${p}/holiday-calendars/{id}`]: {
+      get: {
+        ...op('Holiday Calendars', 'Get holiday calendar', ok('Holiday calendar fetched'), 'Requires HR_HOLIDAY_MANAGEMENT READ.'),
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      },
+      patch: {
+        ...op(
+          'Holiday Calendars',
+          'Update holiday calendar',
+          {
+            '200': { description: 'Holiday calendar updated' },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'Forbidden (missing HR_HOLIDAY_MANAGEMENT WRITE or CALENDAR_BRANCH_SCOPE_DENIED)' },
+            '404': { description: 'HOLIDAY_CALENDAR_NOT_FOUND' },
+            '409': { description: 'DUPLICATE_HOLIDAY_CALENDAR | HOLIDAY_CALENDAR_YEAR_CONFLICT | OPTIONAL_HOLIDAY_QUOTA_CONFLICT' },
+            '422': { description: 'Validation error' },
+          },
+          'Requires HR_HOLIDAY_MANAGEMENT WRITE. Row-locks the calendar, checks branch scope for non-Super-Admin users, prevents duplicate (calendarName, year), prevents changing year when holidays exist outside that year, and prevents lowering maxOptionalHolidays below active employee selections.',
+        ),
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                minProperties: 1,
+                properties: {
+                  calendarName: { type: 'string', minLength: 2, maxLength: 150, example: '2027 Main Hospital Calendar (Revised)' },
+                  year: { type: 'integer', minimum: 2000, maximum: 2200, example: 2027 },
+                  description: { type: 'string', nullable: true, maxLength: 1000 },
+                  maxOptionalHolidays: { type: 'integer', minimum: 0, maximum: 365, example: 3 },
+                  optionalDeadline: { type: 'string', format: 'date', nullable: true, example: '2027-12-15' },
+                  isActive: { type: 'boolean', example: true },
+                  reason: { type: 'string', maxLength: 500, example: 'Annual HR quota adjustment' },
+                },
+              },
+            },
+          },
+        },
+      },
+      delete: {
+        ...op(
+          'Holiday Calendars',
+          'Delete unreferenced holiday calendar',
+          {
+            '200': {
+              description: 'Holiday calendar deleted',
+              content: {
+                'application/json': {
+                  example: {
+                    success: true,
+                    message: 'Holiday calendar deleted',
+                    data: { id: 'uuid', calendarName: '2028 Draft Calendar', year: 2028, deleted: true },
+                    requestId: 'req-id',
+                  },
+                },
+              },
+            },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'Forbidden (missing HR_HOLIDAY_MANAGEMENT WRITE or CALENDAR_BRANCH_SCOPE_DENIED)' },
+            '404': { description: 'HOLIDAY_CALENDAR_NOT_FOUND' },
+            '409': {
+              description: 'HOLIDAY_CALENDAR_HAS_DEPENDENCIES — returns structured blocker counts in errors[] without cascading deletes',
+              content: {
+                'application/json': {
+                  example: {
+                    success: false,
+                    message: 'Holiday calendar cannot be deleted because dependent historical records exist. Archive it instead to preserve history.',
+                    code: 'HOLIDAY_CALENDAR_HAS_DEPENDENCIES',
+                    errors: [
+                      { field: 'holidays', message: '3 holiday record(s) exist (3 active, 0 deleted)' },
+                      { field: 'optionalHolidaySelections', message: '1 employee optional holiday selection record(s) exist (1 active)' },
+                    ],
+                    requestId: 'req-id',
+                  },
+                },
+              },
+            },
+          },
+          'Requires HR_HOLIDAY_MANAGEMENT WRITE. Row-locks the calendar and blocks deletion if any holidays (active or deleted), optional holiday selections, holiday duty assignments, import batches, leave days, attendance reconciliations, payroll records, doctor schedule/availability blocks, or appointment impacts exist.',
+        ),
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      },
+    },
+    [`${p}/holiday-calendars/{id}/archive`]: {
+      post: {
+        ...op(
+          'Holiday Calendars',
+          'Archive holiday calendar (isActive = false)',
+          {
+            '200': { description: 'Holiday calendar archived' },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'Forbidden' },
+            '404': { description: 'HOLIDAY_CALENDAR_NOT_FOUND' },
+          },
+          'Requires HR_HOLIDAY_MANAGEMENT WRITE. Soft-archives a calendar so historical holidays and selections are preserved while blocking new optional holiday selections (409 HOLIDAY_CALENDAR_ARCHIVED).',
+        ),
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: false,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  reason: { type: 'string', maxLength: 500, example: 'Year closed and archived for historical audit' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    [`${p}/holiday-calendars/{id}/restore`]: {
+      post: {
+        ...op(
+          'Holiday Calendars',
+          'Restore archived holiday calendar (isActive = true)',
+          {
+            '200': { description: 'Holiday calendar restored' },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'Forbidden' },
+            '404': { description: 'HOLIDAY_CALENDAR_NOT_FOUND' },
+          },
+          'Requires HR_HOLIDAY_MANAGEMENT WRITE. Reactivates an archived holiday calendar.',
+        ),
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      },
+    },
     [`${p}/holidays/dashboard`]: { get: op('Phase 10 Reports', 'Holiday dashboard', ok('Dashboard')) },
     [`${p}/holidays/calendar`]: { get: op('Holiday Management', 'Published holiday calendar', ok('Calendar')) },
     [`${p}/holidays/import/template`]: { get: op('Holiday Imports', 'Download XLSX holiday import template', ok('XLSX template')) },
@@ -238,8 +404,93 @@ export function buildHrmsPhase10OpenApiPaths(apiPrefix: string): Record<string, 
     },
     [`${p}/me/holidays`]: { get: op('Holiday Management', 'List applicable published holidays', ok('List')) },
     [`${p}/me/holidays/upcoming`]: { get: op('Holiday Management', 'List upcoming holidays', ok('List')) },
-    [`${p}/me/holidays/optional`]: { get: op('Optional Holidays', 'List optional holidays and selection status', ok('List')) },
-    [`${p}/me/holidays/optional/{id}/select`]: { post: op('Optional Holidays', 'Select optional holiday (quota enforced)', created('Selected')) },
+    [`${p}/me/holidays/optional/quota`]: {
+      get: {
+        ...op(
+          'Optional Holidays',
+          'Get authenticated employee optional holiday quota summary',
+          {
+            '200': {
+              description: 'Optional holiday quota fetched',
+              content: {
+                'application/json': {
+                  example: {
+                    success: true,
+                    message: 'Optional holiday quota fetched',
+                    data: {
+                      calendarId: 'uuid',
+                      calendarName: '2027 Main Hospital Calendar',
+                      year: 2027,
+                      calendarIsActive: true,
+                      maxOptionalHolidays: 2,
+                      totalAllowed: 2,
+                      isUnlimited: false,
+                      selectedCount: 1,
+                      pendingCount: 0,
+                      usedCount: 0,
+                      upcomingSelectedCount: 1,
+                      remainingAllowance: 1,
+                      optionalDeadline: '2027-11-30',
+                      isDeadlinePassed: false,
+                      canSelectMore: true,
+                      quotas: [],
+                    },
+                    requestId: 'req-id',
+                  },
+                },
+              },
+            },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'EMPLOYEE_PROFILE_REQUIRED' },
+            '404': { description: 'HOLIDAY_CALENDAR_NOT_FOUND (when calendarId is unknown or belongs to another organization)' },
+          },
+          'Authenticated employee self-service. Authoritatively calculates totalAllowed (null when unlimited / maxOptionalHolidays=0), selectedCount, pendingCount, usedCount (past SELECTED holidays), upcomingSelectedCount, remainingAllowance, calendarId, year, deadline status, and canSelectMore.',
+        ),
+        parameters: [
+          { name: 'year', in: 'query', schema: { type: 'integer', minimum: 2000, maximum: 2200 } },
+          { name: 'calendarId', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        ],
+      },
+    },
+    [`${p}/me/holidays/optional`]: {
+      get: {
+        ...op(
+          'Optional Holidays',
+          'List optional holidays, selection status, and backend-computed quota',
+          {
+            '200': {
+              description: 'Backward-compatible array of optional holidays with per-item quota and meta.quota / meta.quotas summary',
+            },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'EMPLOYEE_PROFILE_REQUIRED' },
+            '404': { description: 'HOLIDAY_CALENDAR_NOT_FOUND' },
+          },
+          'Backward-compatible: data remains an array of published optional holidays visible to the authenticated employee (with existing fields + isSelected). Extended with selectionStatus and quota per item plus meta.quota (primary calendar quota) and meta.quotas (all applicable calendars).',
+        ),
+        parameters: [
+          { name: 'year', in: 'query', schema: { type: 'integer', minimum: 2000, maximum: 2200 } },
+          { name: 'calendarId', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        ],
+      },
+    },
+    [`${p}/me/holidays/optional/{id}/select`]: {
+      post: {
+        ...op(
+          'Optional Holidays',
+          'Select optional holiday (concurrency-safe quota enforced)',
+          {
+            '201': { description: 'Optional holiday selected' },
+            '400': { description: 'NOT_OPTIONAL_HOLIDAY | OPTIONAL_DEADLINE_PASSED' },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'EMPLOYEE_PROFILE_REQUIRED | HOLIDAY_BRANCH_NOT_ELIGIBLE' },
+            '404': { description: 'HOLIDAY_NOT_FOUND' },
+            '409': { description: 'DUPLICATE_OPTIONAL_SELECTION | OPTIONAL_HOLIDAY_QUOTA_EXCEEDED | OPTIONAL_HOLIDAY_LEAVE_CONFLICT | HOLIDAY_CALENDAR_ARCHIVED' },
+          },
+          'Serializes concurrent selections per employee (FOR UPDATE on employee_profiles + FOR SHARE on holiday_calendars) and enforces calendar active state, branch eligibility, deadline, leave conflict, and quota.',
+        ),
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+      },
+    },
     [`${p}/me/holidays/optional/{id}/cancel`]: { post: op('Optional Holidays', 'Cancel optional holiday selection', ok('Cancelled')) },
 
     // Payroll readiness & self summary

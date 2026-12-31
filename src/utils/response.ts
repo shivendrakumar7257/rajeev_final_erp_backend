@@ -5,6 +5,7 @@ export interface SuccessEnvelope<T> {
   success: true;
   message: string;
   data: T;
+  meta?: Record<string, unknown>;
   requestId: string;
 }
 
@@ -21,12 +22,14 @@ export function sendSuccess<T>(
   statusCode: number,
   message: string,
   data: T,
+  meta?: Record<string, unknown>,
 ): Response {
   const requestId = res.locals.requestId ?? 'unknown';
   const payload: SuccessEnvelope<T> = {
     success: true,
     message,
     data,
+    ...(meta !== undefined ? { meta } : {}),
     requestId,
   };
   return res.status(statusCode).json(payload);

@@ -1,20 +1,23 @@
 import { Router } from 'express';
-import { prisma } from '../../../config/database.js';
 import { authenticate } from '../../../middlewares/authenticate.js';
 import { validate } from '../../../middlewares/validate.js';
 import { sendSuccess } from '../../../utils/response.js';
 import { requireOnboardedUser } from '../../access/authorization.service.js';
 import { hrmsAccessService } from '../access/hrms-access.service.js';
-import { getAuditMeta, requireAuthenticatedEmployee } from '../phase10/phase10.helpers.js';
+import { getAuditMeta } from '../phase10/phase10.helpers.js';
 import { holidayService } from './holiday.service.js';
 import {
+  archiveHolidayCalendarBodySchema,
   cancelHolidayBodySchema,
   confirmHolidayImportBodySchema,
   createHolidayBodySchema,
   createHolidayCalendarBodySchema,
   createHolidayDutyBodySchema,
   holidayIdParamsSchema,
+  listHolidayCalendarsQuerySchema,
+  optionalHolidaysQuerySchema,
   updateHolidayBodySchema,
+  updateHolidayCalendarBodySchema,
 } from './holiday.validation.js';
 
 export const holidayCalendarRouter = Router();
@@ -28,10 +31,10 @@ holidayCalendarRouter.post('/', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_
   }
 });
 
-holidayCalendarRouter.get('/', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'READ'), async (req, res, next) => {
+holidayCalendarRouter.get('/', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'READ'), validate({ query: listHolidayCalendarsQuerySchema }), async (req, res, next) => {
   try {
-    const year = req.query.year ? Number(req.query.year) : undefined;
-    sendSuccess(res, 200, 'Holiday calendars fetched', await holidayService.listCalendars(req.auth!, year));
+    const query = res.locals.validated!.query as { year?: number; isActive?: boolean; includeInactive?: boolean };
+    sendSuccess(res, 200, 'Holiday calendars fetched', await holidayService.listCalendars(req.auth!, query));
   } catch (err) {
     next(err);
   }
@@ -40,6 +43,49 @@ holidayCalendarRouter.get('/', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_M
 holidayCalendarRouter.get('/:id', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'READ'), validate({ params: holidayIdParamsSchema }), async (req, res, next) => {
   try {
     sendSuccess(res, 200, 'Holiday calendar fetched', await holidayService.getCalendarById(req.auth!, String(req.params.id)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+holidayCalendarRouter.patch('/:id', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'WRITE'), validate({ params: holidayIdParamsSchema, body: updateHolidayCalendarBodySchema }), async (req, res, next) => {
+  try {
+    sendSuccess(
+      res,
+      200,
+      'Holiday calendar updated',
+      await holidayService.updateCalendar(
+        req.auth!,
+        String(req.params.id),
+        res.locals.validated!.body as Parameters<typeof holidayService.updateCalendar>[2],
+        getAuditMeta(req, res),
+      ),
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+holidayCalendarRouter.post('/:id/archive', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'WRITE'), validate({ params: holidayIdParamsSchema, body: archiveHolidayCalendarBodySchema }), async (req, res, next) => {
+  try {
+    const body = res.locals.validated!.body as { reason?: string };
+    sendSuccess(res, 200, 'Holiday calendar archived', await holidayService.archiveCalendar(req.auth!, String(req.params.id), body.reason, getAuditMeta(req, res)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+holidayCalendarRouter.post('/:id/restore', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'WRITE'), validate({ params: holidayIdParamsSchema }), async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, 'Holiday calendar restored', await holidayService.restoreCalendar(req.auth!, String(req.params.id), getAuditMeta(req, res)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+holidayCalendarRouter.delete('/:id', hrmsAccessService.requireHrmsAccess('HR_HOLIDAY_MANAGEMENT', 'WRITE'), validate({ params: holidayIdParamsSchema }), async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, 'Holiday calendar deleted', await holidayService.deleteCalendar(req.auth!, String(req.params.id), getAuditMeta(req, res)));
   } catch (err) {
     next(err);
   }
@@ -225,19 +271,33 @@ holidaySelfRouter.get('/holidays/upcoming', async (req, res, next) => {
   }
 });
 
-holidaySelfRouter.get('/holidays/optional', async (req, res, next) => {
+holidaySelfRouter.get('/holidays/optional/quota', validate({ query: optionalHolidaysQuerySchema }), async (req, res, next) => {
   try {
-    const items = await holidayService.listSelfHolidays(req.auth!, false);
-    const emp = await requireAuthenticatedEmployee(req.auth!.organizationId, req.auth!.userId);
-    const selections = await prisma.optionalHolidaySelection.findMany({
-      where: { employeeProfileId: emp.id, status: { in: ['PENDING_APPROVAL', 'SELECTED'] } },
-    });
-    const selectedIds = new Set(selections.map((s) => s.holidayId));
+    const query = res.locals.validated!.query as { year?: number; calendarId?: string };
+    sendSuccess(
+      res,
+      200,
+      'Optional holiday quota fetched',
+      await holidayService.getSelfOptionalHolidayQuota(req.auth!, query),
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+holidaySelfRouter.get('/holidays/optional', validate({ query: optionalHolidaysQuerySchema }), async (req, res, next) => {
+  try {
+    const query = res.locals.validated!.query as { year?: number; calendarId?: string };
+    const result = await holidayService.listSelfOptionalHolidaysWithQuota(req.auth!, query);
     sendSuccess(
       res,
       200,
       'Optional holidays fetched',
-      items.filter((h) => h.isOptional).map((h) => ({ ...h, isSelected: selectedIds.has(h.id) })),
+      result.items,
+      {
+        quota: result.primaryQuota,
+        quotas: result.quotas,
+      },
     );
   } catch (err) {
     next(err);

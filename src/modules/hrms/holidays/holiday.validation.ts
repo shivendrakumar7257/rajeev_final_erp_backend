@@ -14,12 +14,52 @@ export const holidayTypeSchema = z.enum([
   'HALF_DAY',
 ]);
 
+const booleanQuerySchema = z
+  .enum(['true', 'false'])
+  .transform((v) => v === 'true');
+
 export const createHolidayCalendarBodySchema = z.object({
   calendarName: z.string().trim().min(2).max(150),
   year: z.number().int().min(2000).max(2200),
   description: z.string().trim().max(1000).nullable().optional(),
   maxOptionalHolidays: z.number().int().min(0).max(365).default(0),
   optionalDeadline: isoDateSchema.nullable().optional(),
+});
+
+export const updateHolidayCalendarBodySchema = z
+  .object({
+    calendarName: z.string().trim().min(2).max(150).optional(),
+    year: z.number().int().min(2000).max(2200).optional(),
+    description: z.string().trim().max(1000).nullable().optional(),
+    maxOptionalHolidays: z.number().int().min(0).max(365).optional(),
+    optionalDeadline: isoDateSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .refine(
+    (data) =>
+      data.calendarName !== undefined ||
+      data.year !== undefined ||
+      data.description !== undefined ||
+      data.maxOptionalHolidays !== undefined ||
+      data.optionalDeadline !== undefined ||
+      data.isActive !== undefined,
+    { message: 'At least one updatable field must be provided' },
+  );
+
+export const archiveHolidayCalendarBodySchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const listHolidayCalendarsQuerySchema = z.object({
+  year: z.coerce.number().int().min(2000).max(2200).optional(),
+  isActive: booleanQuerySchema.optional(),
+  includeInactive: booleanQuerySchema.optional(),
+});
+
+export const optionalHolidaysQuerySchema = z.object({
+  year: z.coerce.number().int().min(2000).max(2200).optional(),
+  calendarId: uuidSchema.optional(),
 });
 
 export const createHolidayBodySchema = z.object({
